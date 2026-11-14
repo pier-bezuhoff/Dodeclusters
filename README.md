@@ -110,7 +110,7 @@ output directory: `composeApp/build/dist/wasmJs/developmentExecutable/`
 
 ### Generate debug .apk for Android
 `./gradlew assembleDebug`  
-output directory: `composeApp/build/outputs/apk/debug/`
+output directory: `androidApp/build/outputs/apk/debug/`
 
 
 ## Web Wasm compatibility
