@@ -386,6 +386,7 @@ class EditorViewModel(
         private set
 
     val animations: MutableSharedFlow<ObjectAnimation> = MutableSharedFlow()
+    val motions: MutableSharedFlow<Motion> = MutableSharedFlow()
 
     val snackbarMessages: MutableSharedFlow<Pair<SnackbarMessage, Array<out Any>>> =
         MutableSharedFlow(
@@ -2040,6 +2041,7 @@ class EditorViewModel(
     }
 
     private fun tryGrabbingLabel(absolutePosition: Offset) {
+        // FIX: label grabbing not working
         return
         for ((ix, layout) in labelLayouts) {
             // weird distance..
@@ -2126,7 +2128,22 @@ class EditorViewModel(
         selection.gCircles.singleOrNull()?.let { ix ->
             val expr = objectModel.getExpr(ix)
             if (expr == null) {
-                objectModel.setDisplayObjectWithConsequences(ix, Point.CONFORMAL_INFINITY)
+                when (val point = objects[ix] as? Point) {
+                    null -> {
+                        objectModel.setDisplayObjectWithConsequences(ix, Point.CONFORMAL_INFINITY)
+                    }
+                    else -> {
+                        viewModelScope.launch {
+                            motions.emit(
+                                Motion.FreePointToInfinity(
+                                    index = ix,
+                                    start = point,
+                                )
+                            )
+                        }
+                        // TODO: freeze it from other changes
+                    }
+                }
             } else if (expr is Expr.Incidence && objects[expr.carrier] is Line) {
                 objectModel.changeExpr(
                     ix,

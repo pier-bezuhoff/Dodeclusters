@@ -319,6 +319,26 @@ fun BoxScope.EditorCanvas(
             }
         }
     }
+    viewModel.motions.collectLatestWithLifecycle { event ->
+        when (event) {
+            is Motion.FreePointToInfinity -> launch {
+                val animatable = Animatable(0f)
+                // we also want to 'freeze' the moving point, so only this motion can
+                // affect its position and disable some/all actions on it
+                animatable.animateTo(
+                    targetValue = Motion.FreePointToInfinity.TARGET_VALUE,
+                    animationSpec = Motion.FreePointToInfinity.ANIMATION_SPEC,
+                    block = {
+                        val newPoint = event.getCurrentPoint(value)
+                        objectModel.setDisplayObjectWithConsequences(event.index, newPoint)
+                        objectModel.invalidatePositions()
+                    }
+                )
+                objectModel.setDisplayObjectWithConsequences(event.index, Point.CONFORMAL_INFINITY)
+                objectModel.invalidatePositions()
+            }
+        }
+    }
 }
 
 @Composable
