@@ -1,40 +1,71 @@
 package ui.editor
 
-import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.EaseInExpo
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isFinite
+import androidx.compose.ui.unit.IntSize
 import core.geometry.Point
 import domain.Ix
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.max
 
 /** Continuous change of object(s) */
 @Immutable
 sealed interface Motion {
 
-    data class FreePointToInfinity(
-        val index: Ix,
-        val start: Point,
-        val angle: Double = 0.0,
-    ) : Motion {
-        private val dx = cos(angle)
-        private val dy = sin(angle)
+    @Immutable
+    sealed interface PointMotion : Motion {
+        val index: Ix
+        fun computeCurrentPoint(value: Float): Point
+    }
 
-        fun getCurrentPoint(value: Float): Point {
-            return Point(
-                start.x + value*dx,
-                start.y + value*dy,
-            )
+    @Immutable
+    data class FreePointToInfinity(
+        override val index: Ix,
+        val start: Point,
+        val direction: Offset = Offset(1f, 0f),
+    ) : PointMotion {
+        private val startX: Double = start.x
+        private val startY: Double = start.y
+        private val dx = direction.x
+        private val dy = direction.y
+
+        init {
+            require(direction.isFinite && direction.getDistanceSquared() != 0f) {
+                "Invalid direction $direction"
+            }
         }
+
+        override fun computeCurrentPoint(value: Float): Point =
+            Point(
+                startX + value*dx,
+                startY + value*dy,
+            )
 
         companion object {
-            const val TARGET_VALUE = 10_000f
+            // for non-exp easing choose ~3f
+            const val TARGET_VALUE_MULTIPLIER = 50f
             val ANIMATION_SPEC = tween<Float>(
-                durationMillis = 1_000,
-                easing = FastOutLinearInEasing,
-                // alt: EaseInQuad, EaseInCubic, EaseInExpo
+                durationMillis = 2_000,
+                easing = EaseInExpo
             )
+
+            fun computeTargetValue(canvasSize: IntSize): Float {
+                val maxSize = max(canvasSize.width, canvasSize.height)
+                return maxSize * TARGET_VALUE_MULTIPLIER
+            }
         }
     }
-    // TODO: line-bound point-to-inf
+
+    @Immutable
+    data class PointOnALineToInfinity(
+        override val index: Ix,
+    ) : PointMotion {
+
+        override fun computeCurrentPoint(value: Float): Point {
+            TODO()
+        }
+
+    }
 }

@@ -93,6 +93,7 @@ import domain.model.SaveState
 import domain.model.Selection
 import domain.model.Styling
 import domain.mostCommonOf
+import domain.normalized
 import domain.runCatchingOnly
 import domain.settings.BlendModeType
 import domain.settings.InversionOfControl
@@ -125,7 +126,6 @@ import ui.tools.Tool
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 // this class is obviously too big, maybe separate into CanvasViewModel and UiViewModel
@@ -822,7 +822,7 @@ class EditorViewModel(
                 objects[ix]?.let { ix to it }
             }.toMap()
             viewModelScope.launch {
-                animations.emit(AppearanceAnimation.Entrance(ix2o))
+                animations.emit(ObjectAnimation.Appearance.Entrance(ix2o))
             }
         } else { // all nulls
             clearSelection()
@@ -888,7 +888,7 @@ class EditorViewModel(
                     objects[ix]?.let { ix to it }
                 }.toMap()
                 viewModelScope.launch {
-                    animations.emit(AppearanceAnimation.ReEntrance(ix2o))
+                    animations.emit(ObjectAnimation.Appearance.ReEntrance(ix2o))
                 }
                 objectModel.invalidate()
                 recordHistory()
@@ -968,9 +968,9 @@ class EditorViewModel(
 
     inline fun deleteObjectsWithDependenciesColorsAndRegions(
         indicesToDelete: List<Ix>,
-        crossinline animationInit: (Map<Ix, GCircleOrConcreteArcPath>) -> AppearanceAnimation? =
+        crossinline animationInit: (Map<Ix, GCircleOrConcreteArcPath>) -> ObjectAnimation.Appearance? =
             { deletedCircles ->
-                AppearanceAnimation.Exit(deletedCircles)
+                ObjectAnimation.Appearance.Exit(deletedCircles)
             },
     ) {
         clearSelection()
@@ -2131,17 +2131,24 @@ class EditorViewModel(
                 when (val point = objects[ix] as? Point) {
                     null -> {
                         objectModel.setDisplayObjectWithConsequences(ix, Point.CONFORMAL_INFINITY)
+                        objectModel.invalidate()
+                        recordHistory()
                     }
                     else -> {
+                        clearSelection()
+                        val toP = (point.toOffset())
+                        val direction = toP.normalized
                         viewModelScope.launch {
                             motions.emit(
                                 Motion.FreePointToInfinity(
                                     index = ix,
                                     start = point,
+                                    direction = direction,
                                 )
                             )
                         }
                         // TODO: freeze it from other changes
+                        objectModel.invalidate()
                     }
                 }
             } else if (expr is Expr.Incidence && objects[expr.carrier] is Line) {
@@ -2151,9 +2158,9 @@ class EditorViewModel(
                         expr.parameters.copy(order = Line.ORDER_OF_CONFORMAL_INFINITY)
                     )
                 )
+                objectModel.invalidate()
+                recordHistory()
             }
-            objectModel.invalidate()
-            recordHistory()
         }
     }
 
@@ -3140,7 +3147,7 @@ class EditorViewModel(
                     objects[ix]?.let { ix to it }
                 }.toMap()
             viewModelScope.launch {
-                animations.emit(HighlightAnimation(ix2o))
+                animations.emit(ObjectAnimation.Highlight(ix2o))
             }
         }
     }

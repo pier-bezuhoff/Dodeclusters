@@ -70,6 +70,10 @@ fun Double.divideWithRemainder(divisor: Double): Double =
 inline val Double.degrees: Float get() =
     (this*I80_DIVIDED_BY_PI).toFloat()
 
+/** radian-to-degree conversion */
+inline val Float.degrees: Float get() =
+    (this*I80_DIVIDED_BY_PI).toFloat()
+
 /** degree-to-radian conversion */
 inline val Float.radians: Double get() =
     this*PI_DIVIDED_BY_180

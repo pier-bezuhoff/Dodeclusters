@@ -527,7 +527,7 @@ class ToolManager(
             objects[ix]?.let { ix to it }
         }.toMap()
         viewModel.viewModelScope.launch {
-            viewModel.animations.emit(AppearanceAnimation.Entrance(ix2o))
+            viewModel.animations.emit(ObjectAnimation.Appearance.Entrance(ix2o))
         }
         objectModel.invalidate()
         viewModel.recordHistory()

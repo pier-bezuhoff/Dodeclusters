@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -91,8 +92,8 @@ import domain.model.PartialArcPath
 import domain.model.PartialArgList
 import domain.model.Selection
 import domain.model.Styling
-import domain.rotateBy
-import domain.rotateByAround
+import domain.rotatedBy
+import domain.rotatedByAround
 import domain.settings.Settings
 import getPlatform
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -182,7 +183,7 @@ fun BoxScope.EditorCanvas(
     val concretePositions = remember(canvasState.canvasSize, density) {
         ConcreteOnScreenPositions(canvasState.canvasSize.toSize(), density)
     }
-    val animations: MutableMap<ColoredContourAnimation, Animatable<Float, AnimationVector1D>> =
+    val animations: MutableMap<ObjectAnimation.ColoredContour, Animatable<Float, AnimationVector1D>> =
         remember { mutableStateMapOf() }
     val gCircleSelectionIsActive: Boolean = remember(mode, selection) {
         mode is SelectionMode && selection.gCircles.isNotEmpty()
@@ -202,6 +203,7 @@ fun BoxScope.EditorCanvas(
     val nonSelectedArcPathIndices: List<Ix> = remember(selection, objectModel.invalidations) {
         (objectModel.arcPathIndices - selection.arcPaths.toSet()).toList()
     }
+    val motionCoroutineScope = rememberCoroutineScope()
     Canvas(
         modifier
             .reactiveCanvas(
@@ -303,7 +305,7 @@ fun BoxScope.EditorCanvas(
     }
     viewModel.animations.collectLatestWithLifecycle(animations) { event ->
         when (event) {
-            is ColoredContourAnimation -> launch { // parallel multiplexer structure
+            is ObjectAnimation.ColoredContour -> launch { // parallel multiplexer structure
                 animations[event]?.stop()
                 val animatable = Animatable(0f)
                 animations[event] = animatable
@@ -319,23 +321,27 @@ fun BoxScope.EditorCanvas(
             }
         }
     }
-    viewModel.motions.collectLatestWithLifecycle { event ->
+    val canvasSize = canvasState.canvasSize
+    viewModel.motions.collectLatestWithLifecycle(canvasSize) { event ->
         when (event) {
-            is Motion.FreePointToInfinity -> launch {
+            is Motion.FreePointToInfinity -> motionCoroutineScope.launch {
                 val animatable = Animatable(0f)
-                // we also want to 'freeze' the moving point, so only this motion can
-                // affect its position and disable some/all actions on it
                 animatable.animateTo(
-                    targetValue = Motion.FreePointToInfinity.TARGET_VALUE,
+                    targetValue = Motion.FreePointToInfinity.computeTargetValue(canvasSize),
                     animationSpec = Motion.FreePointToInfinity.ANIMATION_SPEC,
                     block = {
-                        val newPoint = event.getCurrentPoint(value)
+                        val newPoint = event.computeCurrentPoint(value)
                         objectModel.setDisplayObjectWithConsequences(event.index, newPoint)
                         objectModel.invalidatePositions()
                     }
                 )
                 objectModel.setDisplayObjectWithConsequences(event.index, Point.CONFORMAL_INFINITY)
                 objectModel.invalidatePositions()
+                viewModel.recordHistory()
+            }
+            is Motion.PointOnALineToInfinity -> motionCoroutineScope.launch {
+                val animatable = Animatable(0f)
+                //todo
             }
         }
     }
@@ -934,7 +940,7 @@ private fun DrawScope.drawArrowsPatchedForAndroid(
 }
 
 private fun DrawScope.drawAnimation(
-    animations: Map<ColoredContourAnimation, Animatable<Float, AnimationVector1D>>,
+    animations: Map<ObjectAnimation.ColoredContour, Animatable<Float, AnimationVector1D>>,
     pathCache: PathCache,
     creationColor: Color,
     copyingColor: Color,
@@ -950,10 +956,10 @@ private fun DrawScope.drawAnimation(
         val alpha = alphaAnimatable.value
         for ((ix, o) in animation.objects) {
             val color = when (animation) {
-                is AppearanceAnimation.Entrance -> creationColor
-                is AppearanceAnimation.ReEntrance -> copyingColor
-                is AppearanceAnimation.Exit -> deletionColor
-                is HighlightAnimation -> highlightColor
+                is ObjectAnimation.Appearance.Entrance -> creationColor
+                is ObjectAnimation.Appearance.ReEntrance -> copyingColor
+                is ObjectAnimation.Appearance.Exit -> deletionColor
+                is ObjectAnimation.Highlight -> highlightColor
             }
             // using pathCache to draw already deleted objects is uhh..
             when (o) {
@@ -1577,7 +1583,7 @@ private inline fun DrawScope.drawHandles(
         }
         if (submodeRotate != null) {
             val (center, angle) = submodeRotate
-            val currentDirection = Offset(0f, -1f).rotateBy(angle.toFloat())
+            val currentDirection = Offset(0f, -1f).rotatedBy(angle.toFloat())
             val maxDim = size.maxDimension
             val sameDirectionFarAway = center + currentDirection * maxDim
             drawLine(
@@ -1849,12 +1855,12 @@ data class OnScreenPositions(
             Offset(width, height)
         )
     val rotationHandle0 = Offset(center.x + rotationHandleRadius, center.y)
-        .rotateByAround(rotationHandle0Angle, center)
+        .rotatedByAround(rotationHandle0Angle, center)
 
     @Stable
     fun rotationHandleOffset(rotationAngle: Float): Offset {
         val offset = rotationHandle0
-            .rotateByAround(rotationAngle, center)
+            .rotatedByAround(rotationAngle, center)
         return offset
     }
 
