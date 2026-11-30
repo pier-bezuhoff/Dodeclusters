@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.isFinite
 import androidx.compose.ui.unit.IntSize
 import core.geometry.Point
 import domain.Ix
+import domain.expressions.Expr
 import kotlin.math.max
 
 /** Continuous change of object(s) */
@@ -17,7 +18,6 @@ sealed interface Motion {
     @Immutable
     sealed interface PointMotion : Motion {
         val index: Ix
-        fun computeCurrentPoint(value: Float): Point
     }
 
     @Immutable
@@ -37,7 +37,7 @@ sealed interface Motion {
             }
         }
 
-        override fun computeCurrentPoint(value: Float): Point =
+        fun computeCurrentPoint(value: Float): Point =
             Point(
                 startX + value*dx,
                 startY + value*dy,
@@ -45,27 +45,36 @@ sealed interface Motion {
 
         companion object {
             // for non-exp easing choose ~3f
-            const val TARGET_VALUE_MULTIPLIER = 50f
+            val TARGET_VALUE_MULTIPLIER = 50f
             val ANIMATION_SPEC = tween<Float>(
                 durationMillis = 2_000,
                 easing = EaseInExpo
             )
-
-            fun computeTargetValue(canvasSize: IntSize): Float {
-                val maxSize = max(canvasSize.width, canvasSize.height)
-                return maxSize * TARGET_VALUE_MULTIPLIER
-            }
         }
     }
 
     @Immutable
     data class PointOnALineToInfinity(
         override val index: Ix,
+        val expr: Expr.Incidence,
+        val positiveDirection: Boolean = true,
     ) : PointMotion {
 
-        override fun computeCurrentPoint(value: Float): Point {
-            TODO()
+        fun computeCurrentPointOrder(value: Float): Double {
+            return if (positiveDirection)
+                value.toDouble()
+            else -value.toDouble()
         }
 
+        companion object {
+            val TARGET_VALUE_MULTIPLIER = 50f
+            val ANIMATION_SPEC = tween<Float>(
+                durationMillis = 2_000,
+                easing = EaseInExpo
+            )
+        }
     }
 }
+
+val IntSize.maxDimension: Int get() =
+    max(width, height)

@@ -38,21 +38,21 @@ sealed interface ObjectAnimation {
         override val maxAlpha: Float = 0.2f
         override val alpha01Duration: Int = 50
         override val alpha10Duration: Int = 1_500
-
-        /** Animation for creating new objects */
-        @Immutable
-        data class Entrance(
-            override val objects: Map<Ix, GCircleOrConcreteArcPath>
-        ) : Appearance(objects)
-        /** Animation for duplicating objects */
-        @Immutable
-        data class ReEntrance(
-            override val objects: Map<Ix, GCircleOrConcreteArcPath>
-        ) : Appearance(objects)
-        /** Animation for deleting objects */
-        @Immutable
-        data class Exit(
-            override val objects: Map<Ix, GCircleOrConcreteArcPath>
-        ) : Appearance(objects)
     }
+
+    /** Animation for creating new objects */
+    @Immutable
+    data class Entrance(
+        override val objects: Map<Ix, GCircleOrConcreteArcPath>
+    ) : Appearance(objects)
+    /** Animation for duplicating objects */
+    @Immutable
+    data class ReEntrance(
+        override val objects: Map<Ix, GCircleOrConcreteArcPath>
+    ) : Appearance(objects)
+    /** Animation for deleting objects */
+    @Immutable
+    data class Exit(
+        override val objects: Map<Ix, GCircleOrConcreteArcPath>
+    ) : Appearance(objects)
 }

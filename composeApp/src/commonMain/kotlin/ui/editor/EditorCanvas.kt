@@ -327,7 +327,7 @@ fun BoxScope.EditorCanvas(
             is Motion.FreePointToInfinity -> motionCoroutineScope.launch {
                 val animatable = Animatable(0f)
                 animatable.animateTo(
-                    targetValue = Motion.FreePointToInfinity.computeTargetValue(canvasSize),
+                    targetValue = Motion.FreePointToInfinity.TARGET_VALUE_MULTIPLIER * canvasSize.maxDimension,
                     animationSpec = Motion.FreePointToInfinity.ANIMATION_SPEC,
                     block = {
                         val newPoint = event.computeCurrentPoint(value)
@@ -341,7 +341,28 @@ fun BoxScope.EditorCanvas(
             }
             is Motion.PointOnALineToInfinity -> motionCoroutineScope.launch {
                 val animatable = Animatable(0f)
-                //todo
+                animatable.animateTo(
+                    targetValue = Motion.PointOnALineToInfinity.TARGET_VALUE_MULTIPLIER * canvasSize.maxDimension,
+                    animationSpec = Motion.PointOnALineToInfinity.ANIMATION_SPEC,
+                    block = {
+                        val newOrder = event.computeCurrentPointOrder(value)
+                        objectModel.changeExpr(
+                            event.index,
+                            event.expr.copy(parameters =
+                                event.expr.parameters.copy(order = newOrder)
+                            )
+                        )
+                        objectModel.invalidate()
+                    }
+                )
+                objectModel.changeExpr(
+                    event.index,
+                    event.expr.copy(parameters =
+                        event.expr.parameters.copy(order = Line.ORDER_OF_CONFORMAL_INFINITY)
+                    )
+                )
+                objectModel.invalidate()
+                viewModel.recordHistory()
             }
         }
     }
@@ -956,9 +977,9 @@ private fun DrawScope.drawAnimation(
         val alpha = alphaAnimatable.value
         for ((ix, o) in animation.objects) {
             val color = when (animation) {
-                is ObjectAnimation.Appearance.Entrance -> creationColor
-                is ObjectAnimation.Appearance.ReEntrance -> copyingColor
-                is ObjectAnimation.Appearance.Exit -> deletionColor
+                is ObjectAnimation.Entrance -> creationColor
+                is ObjectAnimation.Exit -> deletionColor
+                is ObjectAnimation.ReEntrance -> copyingColor
                 is ObjectAnimation.Highlight -> highlightColor
             }
             // using pathCache to draw already deleted objects is uhh..

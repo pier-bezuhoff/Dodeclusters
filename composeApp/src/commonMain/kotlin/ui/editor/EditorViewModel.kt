@@ -822,7 +822,7 @@ class EditorViewModel(
                 objects[ix]?.let { ix to it }
             }.toMap()
             viewModelScope.launch {
-                animations.emit(ObjectAnimation.Appearance.Entrance(ix2o))
+                animations.emit(ObjectAnimation.Entrance(ix2o))
             }
         } else { // all nulls
             clearSelection()
@@ -888,7 +888,7 @@ class EditorViewModel(
                     objects[ix]?.let { ix to it }
                 }.toMap()
                 viewModelScope.launch {
-                    animations.emit(ObjectAnimation.Appearance.ReEntrance(ix2o))
+                    animations.emit(ObjectAnimation.ReEntrance(ix2o))
                 }
                 objectModel.invalidate()
                 recordHistory()
@@ -970,7 +970,7 @@ class EditorViewModel(
         indicesToDelete: List<Ix>,
         crossinline animationInit: (Map<Ix, GCircleOrConcreteArcPath>) -> ObjectAnimation.Appearance? =
             { deletedCircles ->
-                ObjectAnimation.Appearance.Exit(deletedCircles)
+                ObjectAnimation.Exit(deletedCircles)
             },
     ) {
         clearSelection()
@@ -2136,6 +2136,7 @@ class EditorViewModel(
                     }
                     else -> {
                         clearSelection()
+                        // FIX: from-center directions changes after translations
                         val toP = (point.toOffset())
                         val direction = toP.normalized
                         viewModelScope.launch {
@@ -2152,6 +2153,15 @@ class EditorViewModel(
                     }
                 }
             } else if (expr is Expr.Incidence && objects[expr.carrier] is Line) {
+//                viewModelScope.launch {
+//                    motions.emit(
+//                        Motion.PointOnALineToInfinity(
+//                            index = ix,
+//                            expr = expr,
+//                            positiveDirection = true, // should pick closest to infinity
+//                        )
+//                    )
+//                }
                 objectModel.changeExpr(
                     ix,
                     expr.copy(parameters =
