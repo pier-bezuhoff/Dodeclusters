@@ -385,8 +385,14 @@ class EditorViewModel(
     var saveConfig: SaveConfig by mutableStateOf(SaveConfig())
         private set
 
-    val animations: MutableSharedFlow<ObjectAnimation> = MutableSharedFlow()
-    val motions: MutableSharedFlow<Motion> = MutableSharedFlow()
+    val animationManager = AnimationManager(
+        emissionScope = viewModelScope,
+    )
+    val motionManager = MotionManager(
+        objectModel = objectModel,
+        emissionScope = viewModelScope,
+        recordHistory = { recordHistory() },
+    )
 
     val snackbarMessages: MutableSharedFlow<Pair<SnackbarMessage, Array<out Any>>> =
         MutableSharedFlow(
@@ -821,9 +827,7 @@ class EditorViewModel(
             val ix2o = newIndices.mapNotNull { ix ->
                 objects[ix]?.let { ix to it }
             }.toMap()
-            viewModelScope.launch {
-                animations.emit(ObjectAnimation.Entrance(ix2o))
-            }
+            animationManager.new(ObjectAnimation.Entrance(ix2o))
         } else { // all nulls
             clearSelection()
         }
@@ -887,9 +891,7 @@ class EditorViewModel(
                 val ix2o = allObjectsToCopy.mapNotNull { ix ->
                     objects[ix]?.let { ix to it }
                 }.toMap()
-                viewModelScope.launch {
-                    animations.emit(ObjectAnimation.ReEntrance(ix2o))
-                }
+                animationManager.new(ObjectAnimation.ReEntrance(ix2o))
                 objectModel.invalidate()
                 recordHistory()
             }
@@ -998,9 +1000,7 @@ class EditorViewModel(
             deleteRegionsBoundBy(visibleDeleted.toSet())
             val ix2o = visibleDeleted.associateWith { objects[it] as GCircleOrConcreteArcPath }
             animationInit(ix2o)?.let { circleAnimation ->
-                viewModelScope.launch {
-                    animations.emit(circleAnimation)
-                }
+                animationManager.new(circleAnimation)
             }
         }
         objectModel.removeObjectsAt(deletedIndices)
@@ -2140,7 +2140,7 @@ class EditorViewModel(
                         val toP = (point.toOffset())
                         val direction = toP.normalized
                         viewModelScope.launch {
-                            motions.emit(
+                            motionManager.motions.emit(
                                 Motion.FreePointToInfinity(
                                     index = ix,
                                     start = point,
@@ -3156,9 +3156,7 @@ class EditorViewModel(
                 .mapNotNull { ix ->
                     objects[ix]?.let { ix to it }
                 }.toMap()
-            viewModelScope.launch {
-                animations.emit(ObjectAnimation.Highlight(ix2o))
-            }
+            animationManager.new(ObjectAnimation.Highlight(ix2o))
         }
     }
 

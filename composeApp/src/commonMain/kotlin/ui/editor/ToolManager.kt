@@ -526,9 +526,9 @@ class ToolManager(
         val ix2o = newIndices.mapNotNull { ix ->
             objects[ix]?.let { ix to it }
         }.toMap()
-        viewModel.viewModelScope.launch {
-            viewModel.animations.emit(ObjectAnimation.Entrance(ix2o))
-        }
+        viewModel.animationManager.new(
+            ObjectAnimation.Entrance(ix2o)
+        )
         objectModel.invalidate()
         viewModel.recordHistory()
     }

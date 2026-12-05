@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import core.geometry.Point
 import dodeclusters.composeapp.generated.resources.Res
 import dodeclusters.composeapp.generated.resources.confirm
 import dodeclusters.composeapp.generated.resources.expand
@@ -119,7 +120,6 @@ import kotlin.math.sinh
 
 // MAYBE: expanded mode with icon+label
 
-// 16.67 ms is 60 FPS
 private val sliderColorsSecondary: SliderColors
     @Composable /*@ReadOnlyComposable*/ get() =
         SliderDefaults.colors( // .colors is not marked with read-only...
@@ -378,6 +378,10 @@ fun BoxScope.PointContextActions(
     setLabel: (String) -> Unit = {},
     dismissLabelInput: () -> Unit = {},
 ) {
+    // TODO: system to return point back after moving it towards infinity without undo
+//    var movedToInfinity: Boolean by remember { mutableStateOf(false) }
+//    var pointBeforeInfinity: Point? by remember { mutableStateOf(null) }
+//    var pointOrderBeforeInfinity: Double? by remember { mutableStateOf(null) }
     Surface(
         Modifier
             .align(Alignment.CenterEnd)

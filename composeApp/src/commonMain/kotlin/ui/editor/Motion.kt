@@ -6,9 +6,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isFinite
 import androidx.compose.ui.unit.IntSize
+import core.geometry.Line
 import core.geometry.Point
 import domain.Ix
 import domain.expressions.Expr
+import domain.model.ConformalObjectModel
 import kotlin.math.max
 
 /** Continuous change of object(s) */
@@ -18,6 +20,9 @@ sealed interface Motion {
     @Immutable
     sealed interface PointMotion : Motion {
         val index: Ix
+
+        fun updateObjectModel(objectModel: ConformalObjectModel, value: Float)
+        fun updateObjectModelFinal(objectModel: ConformalObjectModel)
     }
 
     @Immutable
@@ -43,9 +48,23 @@ sealed interface Motion {
                 startY + value*dy,
             )
 
+        override fun updateObjectModel(objectModel: ConformalObjectModel, value: Float) {
+            val newPoint = computeCurrentPoint(value)
+            objectModel.setDisplayObjectWithConsequences(index, newPoint)
+            objectModel.invalidatePositions()
+        }
+
+        override fun updateObjectModelFinal(objectModel: ConformalObjectModel) {
+            objectModel.setDisplayObjectWithConsequences(
+                index,
+                Point.CONFORMAL_INFINITY
+            )
+            objectModel.invalidate()
+        }
+
         companion object {
             // for non-exp easing choose ~3f
-            val TARGET_VALUE_MULTIPLIER = 50f
+            const val TARGET_VALUE_MULTIPLIER = 50f
             val ANIMATION_SPEC = tween<Float>(
                 durationMillis = 2_000,
                 easing = EaseInExpo
@@ -59,15 +78,40 @@ sealed interface Motion {
         val expr: Expr.Incidence,
         val positiveDirection: Boolean = true,
     ) : PointMotion {
+        private val order0: Double = expr.parameters.order
+        private val dOrder: Double =
+            if (positiveDirection) +1.0 else -1.0
 
-        fun computeCurrentPointOrder(value: Float): Double {
-            return if (positiveDirection)
-                value.toDouble()
-            else -value.toDouble()
+        fun computeCurrentPointOrder(value: Float): Double =
+            order0 + value * dOrder
+
+        fun computeCurrentPointExpression(value: Float): Expr.Incidence =
+            expr.copy(parameters =
+                expr.parameters.copy(
+                    order = computeCurrentPointOrder(value)
+                )
+            )
+
+        override fun updateObjectModel(objectModel: ConformalObjectModel, value: Float) {
+            objectModel.changeExpr(
+                index,
+                computeCurrentPointExpression(value)
+            )
+            objectModel.invalidatePositions()
+        }
+
+        override fun updateObjectModelFinal(objectModel: ConformalObjectModel) {
+            objectModel.changeExpr(
+                index,
+                expr.copy(parameters =
+                    expr.parameters.copy(order = Line.ORDER_OF_CONFORMAL_INFINITY)
+                )
+            )
+            objectModel.invalidate()
         }
 
         companion object {
-            val TARGET_VALUE_MULTIPLIER = 50f
+            const val TARGET_VALUE_MULTIPLIER = 50f
             val ANIMATION_SPEC = tween<Float>(
                 durationMillis = 2_000,
                 easing = EaseInExpo

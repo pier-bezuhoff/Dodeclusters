@@ -303,68 +303,14 @@ fun BoxScope.EditorCanvas(
             openDetailsDialog = viewModel::openDetailsDialog,
         )
     }
-    viewModel.animations.collectLatestWithLifecycle(animations) { event ->
-        when (event) {
-            is ObjectAnimation.ColoredContour -> launch { // parallel multiplexer structure
-                animations[event]?.stop()
-                val animatable = Animatable(0f)
-                animations[event] = animatable
-                animatable.animateTo(
-                    targetValue = event.maxAlpha,
-                    tween(event.alpha01Duration, easing = LinearEasing)
-                )
-                animatable.animateTo(
-                    targetValue = 0f,
-                    tween(event.alpha10Duration, easing = FastOutLinearInEasing),
-                )
-                animations.remove(event)
-            }
-        }
+    val animationManager = viewModel.animationManager
+    val motionManager = viewModel.motionManager
+    animationManager.animations.collectLatestWithLifecycle(animations) { animation ->
+        animationManager.animate(animations, animation)
     }
     val canvasSize = canvasState.canvasSize
-    viewModel.motions.collectLatestWithLifecycle(canvasSize) { event ->
-        when (event) {
-            is Motion.FreePointToInfinity -> motionCoroutineScope.launch {
-                val animatable = Animatable(0f)
-                animatable.animateTo(
-                    targetValue = Motion.FreePointToInfinity.TARGET_VALUE_MULTIPLIER * canvasSize.maxDimension,
-                    animationSpec = Motion.FreePointToInfinity.ANIMATION_SPEC,
-                    block = {
-                        val newPoint = event.computeCurrentPoint(value)
-                        objectModel.setDisplayObjectWithConsequences(event.index, newPoint)
-                        objectModel.invalidatePositions()
-                    }
-                )
-                objectModel.setDisplayObjectWithConsequences(event.index, Point.CONFORMAL_INFINITY)
-                objectModel.invalidatePositions()
-                viewModel.recordHistory()
-            }
-            is Motion.PointOnALineToInfinity -> motionCoroutineScope.launch {
-                val animatable = Animatable(0f)
-                animatable.animateTo(
-                    targetValue = Motion.PointOnALineToInfinity.TARGET_VALUE_MULTIPLIER * canvasSize.maxDimension,
-                    animationSpec = Motion.PointOnALineToInfinity.ANIMATION_SPEC,
-                    block = {
-                        val newOrder = event.computeCurrentPointOrder(value)
-                        objectModel.changeExpr(
-                            event.index,
-                            event.expr.copy(parameters =
-                                event.expr.parameters.copy(order = newOrder)
-                            )
-                        )
-                        objectModel.invalidate()
-                    }
-                )
-                objectModel.changeExpr(
-                    event.index,
-                    event.expr.copy(parameters =
-                        event.expr.parameters.copy(order = Line.ORDER_OF_CONFORMAL_INFINITY)
-                    )
-                )
-                objectModel.invalidate()
-                viewModel.recordHistory()
-            }
-        }
+    motionManager.motions.collectLatestWithLifecycle(canvasSize) { motion ->
+        motionManager.animate(motionCoroutineScope, canvasSize, motion)
     }
 }
 

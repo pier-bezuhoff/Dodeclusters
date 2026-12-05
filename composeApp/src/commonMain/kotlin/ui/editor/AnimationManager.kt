@@ -1,0 +1,46 @@
+package ui.editor
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+
+class AnimationManager(
+    val animations: MutableSharedFlow<ObjectAnimation> = MutableSharedFlow(),
+    private val emissionScope: CoroutineScope,
+) {
+    // MAYBE: use context(viewModel: ViewModel) to access viewModelScope instead
+    fun new(animation: ObjectAnimation) {
+        emissionScope.launch {
+            animations.emit(animation)
+        }
+    }
+
+    context(outerCoroutineScope: CoroutineScope)
+    suspend fun animate(
+        animations: MutableMap<ObjectAnimation.ColoredContour, Animatable<Float, AnimationVector1D>>,
+        animation: ObjectAnimation,
+    ) {
+        when (animation) {
+            // parallel multiplexer structure
+            is ObjectAnimation.ColoredContour -> outerCoroutineScope.launch {
+                animations[animation]?.stop()
+                val animatable = Animatable(0f)
+                animations[animation] = animatable
+                animatable.animateTo(
+                    targetValue = animation.maxAlpha,
+                    tween(animation.alpha01Duration, easing = LinearEasing)
+                )
+                animatable.animateTo(
+                    targetValue = 0f,
+                    tween(animation.alpha10Duration, easing = FastOutLinearInEasing),
+                )
+                animations.remove(animation)
+            }
+        }
+    }
+}
