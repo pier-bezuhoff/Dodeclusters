@@ -10,13 +10,13 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
 class AnimationManager(
-    val animations: MutableSharedFlow<ObjectAnimation> = MutableSharedFlow(),
+    val animationFlow: MutableSharedFlow<ObjectAnimation> = MutableSharedFlow(),
     private val emissionScope: CoroutineScope,
 ) {
     // MAYBE: use context(viewModel: ViewModel) to access viewModelScope instead
     fun new(animation: ObjectAnimation) {
         emissionScope.launch {
-            animations.emit(animation)
+            animationFlow.emit(animation)
         }
     }
 

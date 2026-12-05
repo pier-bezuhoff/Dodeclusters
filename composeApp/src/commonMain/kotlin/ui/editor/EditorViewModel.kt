@@ -2137,39 +2137,35 @@ class EditorViewModel(
                     else -> {
                         clearSelection()
                         // FIX: from-center directions changes after translations
-                        val toP = (point.toOffset())
-                        val direction = toP.normalized
-                        viewModelScope.launch {
-                            motionManager.motions.emit(
-                                Motion.FreePointToInfinity(
-                                    index = ix,
-                                    start = point,
-                                    direction = direction,
-                                )
+                        //  center2point is NG
+                        val center2point = (point.toOffset())
+                        val direction = center2point.normalized
+                        motionManager.new(
+                            Motion.FreePointToInfinity(
+                                pointIndex = ix,
+                                start = point,
+                                direction = direction,
                             )
-                        }
+                        )
                         // TODO: freeze it from other changes
                         objectModel.invalidate()
                     }
                 }
             } else if (expr is Expr.Incidence && objects[expr.carrier] is Line) {
-//                viewModelScope.launch {
-//                    motions.emit(
-//                        Motion.PointOnALineToInfinity(
-//                            index = ix,
-//                            expr = expr,
-//                            positiveDirection = true, // should pick closest to infinity
-//                        )
-//                    )
-//                }
-                objectModel.changeExpr(
-                    ix,
-                    expr.copy(parameters =
-                        expr.parameters.copy(order = Line.ORDER_OF_CONFORMAL_INFINITY)
+                val point = objects[ix] as? Point ?: return
+                val carrier = objects[expr.carrier] as? Line ?: return
+                clearSelection()
+                val center2point = (point.toOffset())
+                val positiveDirection =
+                    carrier.directionX*center2point.x + carrier.directionY*center2point.y >= 0
+                motionManager.new(
+                    Motion.PointOnALineToInfinity(
+                        pointIndex = ix,
+                        expr = expr,
+                        positiveDirection = positiveDirection,
                     )
                 )
                 objectModel.invalidate()
-                recordHistory()
             }
         }
     }

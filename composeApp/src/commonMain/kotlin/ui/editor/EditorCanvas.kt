@@ -6,9 +6,6 @@ import Platform
 import androidx.annotation.FloatRange
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -97,7 +94,6 @@ import domain.rotatedByAround
 import domain.settings.Settings
 import getPlatform
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import ui.circle2cubicPath
 import ui.editor.dialogs.DefaultBiInversionParameters
@@ -305,11 +301,11 @@ fun BoxScope.EditorCanvas(
     }
     val animationManager = viewModel.animationManager
     val motionManager = viewModel.motionManager
-    animationManager.animations.collectLatestWithLifecycle(animations) { animation ->
+    animationManager.animationFlow.collectLatestWithLifecycle { animation ->
         animationManager.animate(animations, animation)
     }
     val canvasSize = canvasState.canvasSize
-    motionManager.motions.collectLatestWithLifecycle(canvasSize) { motion ->
+    motionManager.motionFlow.collectLatestWithLifecycle(canvasSize) { motion ->
         motionManager.animate(motionCoroutineScope, canvasSize, motion)
     }
 }
