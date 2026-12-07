@@ -271,7 +271,6 @@ fun BoxScope.EditorCanvas(
             selection = selection,
             concretePositions = concretePositions,
             regionManipulationStrategy = viewModel.regionManipulationStrategy,
-            enableTangentSnapping = settings.enableTangentSnapping,
             interpolateCircles = viewModel.interpolateCircles,
             interpolatedCirclesAreCoDirected = viewModel.circlesAreCoDirected,
             defaultInterpolationParameters = viewModel.defaultInterpolationParameters,
@@ -296,7 +295,6 @@ fun BoxScope.EditorCanvas(
             setLabel = viewModel::setLabel,
             setLineThickness = viewModel::setLineThickness,
             setRegionsManipulationStrategy = viewModel::setRegionsManipulationStrategy,
-            setEnableTangentSnapping = viewModel::setEnableTangentSnapping,
             adjustExprParameters = viewModel::adjustExprParameters,
             confirmAdjustedParameters = viewModel::confirmAdjustedParameters,
             updateSpiralBidirectionality = viewModel::updateLoxodromicBidirectionality,
@@ -321,7 +319,6 @@ private fun BoxScope.HUD(
     selection: Selection,
     concretePositions: ConcreteOnScreenPositions,
     regionManipulationStrategy: RegionManipulationStrategy,
-    enableTangentSnapping: Boolean,
     interpolateCircles: Boolean,
     interpolatedCirclesAreCoDirected: Boolean,
     defaultInterpolationParameters: DefaultInterpolationParameters,
@@ -341,7 +338,6 @@ private fun BoxScope.HUD(
     setLabel: (String) -> Unit = {},
     setLineThickness: (Float) -> Unit = {},
     setRegionsManipulationStrategy: (RegionManipulationStrategy) -> Unit = {},
-    setEnableTangentSnapping: (enabled: Boolean) -> Unit = {},
     adjustExprParameters: (Parameters) -> Unit = {},
     confirmAdjustedParameters: () -> Unit = {},
     updateSpiralBidirectionality: (forwardAndBackward: Boolean) -> Unit = {},
@@ -429,11 +425,6 @@ private fun BoxScope.HUD(
                 setStrategy = setRegionsManipulationStrategy,
             )
         }
-        ContextActions.POINT_TOOL ->
-            PointToolContextActions(
-                enableTangentSnapping = true,
-                setEnableTangentSnapping = {},
-            )
         // TODO: confirm selection in rectangular-select
         ContextActions.INTERPOLATION ->
             InterpolationInterface(

@@ -540,41 +540,6 @@ private fun PointContextActionsPreview() {
 }
 
 @Composable
-fun BoxScope.PointToolContextActions(
-    enableTangentSnapping: Boolean,
-    setEnableTangentSnapping: (enabled: Boolean) -> Unit = {},
-) {
-    // intersection points by 2 objects
-    Surface(
-        Modifier
-            .align(Alignment.CenterEnd)
-            .padding(end = 8.dp)
-        ,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Column(
-            verticalArrangement = Arrangement.Center,
-        ) {
-//            val buttonModifier = MaterialTheme.adaptiveSizing.hudButtonModifier
-            val buttonBackground = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
-            OnOffButton(
-                iconResource = Res.drawable.magnet,
-                contentDescription = stringResource(Res.string.tangent_snapping),
-                isOn = enableTangentSnapping,
-                contentColor = MaterialTheme.colorScheme.secondary,
-                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                containerColor = buttonBackground,
-                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                setEnableTangentSnapping(!enableTangentSnapping)
-            }
-        }
-    }
-}
-
-@Composable
 fun BoxScope.ArcPathContextActions(
     someAreClosed: Boolean,
     showAdjustExprButton: Boolean,

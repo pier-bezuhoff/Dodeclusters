@@ -299,7 +299,6 @@ class EditorViewModel(
                 showArcPathContextActions -> ContextActions.ARC_PATH
                 showPartialArcPathContextActions -> ContextActions.PARTIAL_ARC_PATH
                 mode == Mode.RegionFill -> ContextActions.REGION_FILL
-                mode == ToolMode.POINT -> ContextActions.POINT_TOOL
                 else -> when (submodeType) {
                     Submode.Type.INTERPOLATION_ADJUSTMENT -> ContextActions.INTERPOLATION
                     Submode.Type.ROTATION_ADJUSTMENT -> ContextActions.ROTATION
@@ -465,16 +464,6 @@ class EditorViewModel(
 
     inline fun updateUiState(crossinline transform: (UiState) -> UiState) {
         uiState = transform(uiState)
-    }
-
-    inline fun updateSettings(
-        crossinline update: (Settings) -> Settings
-    ) {
-        viewModelScope.launch {
-            getPlatform().settingsStore.update {
-                update(it ?: Settings())
-            }
-        }
     }
 
     fun clearSelection() { // better for autocomplete
@@ -1800,12 +1789,6 @@ class EditorViewModel(
         regionManipulationStrategy = newStrategy
     }
 
-    fun setEnableTangentSnapping(enableTangentSnapping: Boolean) {
-        updateSettings { it.copy(
-            enableTangentSnapping = enableTangentSnapping
-        ) }
-    }
-
     fun scaleSelection(zoom: Float) {
         if (mode == ToolMode.ARC_PATH && partialArcPath != null) {
             // scale pArcPath? not sure
@@ -1856,6 +1839,7 @@ class EditorViewModel(
             .plus(selection.arcPaths.flatMap { ix ->
                 objectModel.getArcPath(ix)?.dependencies ?: emptySet()
             })
+            .minus(motionManager.moving)
         for (ix in indicesToFree) {
             expressions.changeToFree(ix)
         }

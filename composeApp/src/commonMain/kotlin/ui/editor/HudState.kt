@@ -11,7 +11,6 @@ enum class ContextActions {
     ARC_PATH,
     PARTIAL_ARC_PATH,
     REGION_FILL,
-    POINT_TOOL,
     INTERPOLATION,
     ROTATION,
     BI_INVERSION,
