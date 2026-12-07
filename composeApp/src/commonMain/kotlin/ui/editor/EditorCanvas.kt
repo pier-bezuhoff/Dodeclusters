@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import core.geometry.Circle
 import core.geometry.CircleOrLine
 import core.geometry.CircleOrLineOrPoint
@@ -176,6 +178,7 @@ fun BoxScope.EditorCanvas(
     val hudState = viewModel.hudState
     val mode = viewModel.mode
     val selection = viewModel.selection
+    val settings by viewModel.settingsFlow.collectAsStateWithLifecycle()
     val concretePositions = remember(canvasState.canvasSize, density) {
         ConcreteOnScreenPositions(canvasState.canvasSize.toSize(), density)
     }
@@ -268,6 +271,7 @@ fun BoxScope.EditorCanvas(
             selection = selection,
             concretePositions = concretePositions,
             regionManipulationStrategy = viewModel.regionManipulationStrategy,
+            enableTangentSnapping = settings.enableTangentSnapping,
             interpolateCircles = viewModel.interpolateCircles,
             interpolatedCirclesAreCoDirected = viewModel.circlesAreCoDirected,
             defaultInterpolationParameters = viewModel.defaultInterpolationParameters,
@@ -292,6 +296,7 @@ fun BoxScope.EditorCanvas(
             setLabel = viewModel::setLabel,
             setLineThickness = viewModel::setLineThickness,
             setRegionsManipulationStrategy = viewModel::setRegionsManipulationStrategy,
+            setEnableTangentSnapping = viewModel::setEnableTangentSnapping,
             adjustExprParameters = viewModel::adjustExprParameters,
             confirmAdjustedParameters = viewModel::confirmAdjustedParameters,
             updateSpiralBidirectionality = viewModel::updateLoxodromicBidirectionality,
@@ -316,6 +321,7 @@ private fun BoxScope.HUD(
     selection: Selection,
     concretePositions: ConcreteOnScreenPositions,
     regionManipulationStrategy: RegionManipulationStrategy,
+    enableTangentSnapping: Boolean,
     interpolateCircles: Boolean,
     interpolatedCirclesAreCoDirected: Boolean,
     defaultInterpolationParameters: DefaultInterpolationParameters,
@@ -335,6 +341,7 @@ private fun BoxScope.HUD(
     setLabel: (String) -> Unit = {},
     setLineThickness: (Float) -> Unit = {},
     setRegionsManipulationStrategy: (RegionManipulationStrategy) -> Unit = {},
+    setEnableTangentSnapping: (enabled: Boolean) -> Unit = {},
     adjustExprParameters: (Parameters) -> Unit = {},
     confirmAdjustedParameters: () -> Unit = {},
     updateSpiralBidirectionality: (forwardAndBackward: Boolean) -> Unit = {},
@@ -424,8 +431,8 @@ private fun BoxScope.HUD(
         }
         ContextActions.POINT_TOOL ->
             PointToolContextActions(
-                point2pointSnappingEnabled = true,
-                setPoint2pointSnappingEnabled = {},
+                enableTangentSnapping = true,
+                setEnableTangentSnapping = {},
             )
         // TODO: confirm selection in rectangular-select
         ContextActions.INTERPOLATION ->

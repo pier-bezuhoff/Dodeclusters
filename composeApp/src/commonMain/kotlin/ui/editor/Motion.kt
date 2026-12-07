@@ -14,16 +14,21 @@ import domain.expressions.Expr
 sealed interface Motion {
 
     @Immutable
-    sealed interface PointMotion : Motion {
+    sealed interface Point : Motion {
         val pointIndex: Ix
+    }
+
+    @Immutable
+    sealed interface PointToInfinity : Motion.Point {
+        val start: core.geometry.Point
     }
 
     @Immutable
     data class FreePointToInfinity(
         override val pointIndex: Ix,
-        val start: Point,
+        override val start: core.geometry.Point,
         val direction: Offset = Offset(1f, 0f),
-    ) : PointMotion {
+    ) : PointToInfinity {
         private val startX: Double = start.x
         private val startY: Double = start.y
         private val dx = direction.x
@@ -35,7 +40,7 @@ sealed interface Motion {
             }
         }
 
-        fun computeCurrentPoint(value: Float): Point =
+        fun computeCurrentPoint(value: Float): core.geometry.Point =
             Point(
                 startX + value*dx,
                 startY + value*dy,
@@ -54,9 +59,10 @@ sealed interface Motion {
     @Immutable
     data class PointOnALineToInfinity(
         override val pointIndex: Ix,
+        override val start: core.geometry.Point,
         val expr: Expr.Incidence,
         val positiveDirection: Boolean = true,
-    ) : PointMotion {
+    ) : PointToInfinity {
         private val order0: Double = expr.parameters.order
         private val dOrder: Double =
             if (positiveDirection) +1.0 else -1.0

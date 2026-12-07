@@ -6,8 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.toSize
-import androidx.lifecycle.viewModelScope
-import core.geometry.CircleOrLine
 import core.geometry.CircleOrLineOrPoint
 import core.geometry.ConcreteArcPath
 import core.geometry.GCircle
@@ -32,7 +30,6 @@ import domain.model.PartialArgList
 import domain.model.Selection
 import domain.never
 import domain.settings.Settings
-import kotlinx.coroutines.launch
 import ui.editor.EditorViewModel.Companion.downscale
 import ui.editor.EditorViewModel.Companion.upscale
 import ui.editor.dialogs.DefaultExtrapolationParameters

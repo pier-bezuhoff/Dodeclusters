@@ -467,6 +467,16 @@ class EditorViewModel(
         uiState = transform(uiState)
     }
 
+    inline fun updateSettings(
+        crossinline update: (Settings) -> Settings
+    ) {
+        viewModelScope.launch {
+            getPlatform().settingsStore.update {
+                update(it ?: Settings())
+            }
+        }
+    }
+
     fun clearSelection() { // better for autocomplete
         selection = Selection()
     }
@@ -773,7 +783,8 @@ class EditorViewModel(
             mode == SelectionMode.Drag &&
             validSelection.indices.size > 1
         if (switchToMultiselect) {
-            selectTool(Tool.Multiselect)
+            selectTool(Tool.Multiselect) // also clears selection
+            selection = validSelection
         }
     }
 
@@ -1789,6 +1800,12 @@ class EditorViewModel(
         regionManipulationStrategy = newStrategy
     }
 
+    fun setEnableTangentSnapping(enableTangentSnapping: Boolean) {
+        updateSettings { it.copy(
+            enableTangentSnapping = enableTangentSnapping
+        ) }
+    }
+
     fun scaleSelection(zoom: Float) {
         if (mode == ToolMode.ARC_PATH && partialArcPath != null) {
             // scale pArcPath? not sure
@@ -2169,6 +2186,7 @@ class EditorViewModel(
                 motionManager.new(
                     Motion.PointOnALineToInfinity(
                         pointIndex = ix,
+                        start = point,
                         expr = expr,
                         positiveDirection = positiveDirection,
                     )
@@ -2178,7 +2196,9 @@ class EditorViewModel(
         }
     }
 
-    private fun movePointFromInfinity() {}
+    private fun movePointFromInfinity() {
+        //todo
+    }
 
     private fun tapDuringDrag(absolutePosition: Offset) {
         // when multiple close candidates, show choice list

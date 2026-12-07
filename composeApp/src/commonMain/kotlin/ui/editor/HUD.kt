@@ -76,9 +76,11 @@ import dodeclusters.composeapp.generated.resources.confirm
 import dodeclusters.composeapp.generated.resources.expand
 import dodeclusters.composeapp.generated.resources.label_input_placeholder
 import dodeclusters.composeapp.generated.resources.line_thickness_input_placeholder
+import dodeclusters.composeapp.generated.resources.magnet
 import dodeclusters.composeapp.generated.resources.ok
 import dodeclusters.composeapp.generated.resources.rotate_counterclockwise
 import dodeclusters.composeapp.generated.resources.steps_slider_name
+import dodeclusters.composeapp.generated.resources.tangent_snapping
 import dodeclusters.composeapp.generated.resources.three_dots_in_angle_brackets
 import domain.angleDeg
 import domain.collectWithLifecycle
@@ -539,12 +541,37 @@ private fun PointContextActionsPreview() {
 
 @Composable
 fun BoxScope.PointToolContextActions(
-    point2pointSnappingEnabled: Boolean,
-    setPoint2pointSnappingEnabled: (enabled: Boolean) -> Unit = {},
+    enableTangentSnapping: Boolean,
+    setEnableTangentSnapping: (enabled: Boolean) -> Unit = {},
 ) {
-    // toggle p2p snapping
-    // magnet icon
     // intersection points by 2 objects
+    Surface(
+        Modifier
+            .align(Alignment.CenterEnd)
+            .padding(end = 8.dp)
+        ,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Column(
+            verticalArrangement = Arrangement.Center,
+        ) {
+//            val buttonModifier = MaterialTheme.adaptiveSizing.hudButtonModifier
+            val buttonBackground = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
+            OnOffButton(
+                iconResource = Res.drawable.magnet,
+                contentDescription = stringResource(Res.string.tangent_snapping),
+                isOn = enableTangentSnapping,
+                contentColor = MaterialTheme.colorScheme.secondary,
+                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                containerColor = buttonBackground,
+                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                setEnableTangentSnapping(!enableTangentSnapping)
+            }
+        }
+    }
 }
 
 @Composable

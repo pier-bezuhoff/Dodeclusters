@@ -18,7 +18,7 @@ class SettingsViewModel : ViewModel() {
     val settingsFlow: StateFlow<Settings> = settingsStore
         .updatesStateFlow(Settings())
 
-    inline fun updateSetting(
+    inline fun updateSettings(
         crossinline update: (Settings) -> Settings
     ) {
         viewModelScope.launch {
@@ -30,7 +30,7 @@ class SettingsViewModel : ViewModel() {
 
     fun resetSettings() {
         val defaultSettings = Settings()
-        updateSetting {
+        updateSettings {
             it.copy(
                 // NOTE: don't forget to manually add all adjustable settings
                 colorTheme = defaultSettings.colorTheme,

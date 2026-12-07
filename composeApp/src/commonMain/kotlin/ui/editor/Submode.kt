@@ -8,17 +8,11 @@ import core.geometry.GCircle
 import core.geometry.Point
 import domain.Ix
 import domain.expressions.ArcPath
-import domain.expressions.ArcPathArcMidpointParameters
-import domain.expressions.ArcPathIncidenceParameters
 import domain.expressions.BiInversionParameters
 import domain.expressions.Expr
-import domain.expressions.ExtrapolationParameters
-import domain.expressions.IncidenceParameters
 import domain.expressions.InterpolationParameters
 import domain.expressions.LoxodromicMotionParameters
-import domain.expressions.Parameters
 import domain.expressions.RotationParameters
-import domain.expressions.SagittaRatioParameters
 import domain.model.PartialArgList
 import domain.model.RegionConstraints
 import ui.editor.Submode.ExprAdjustment

@@ -98,47 +98,47 @@ fun SettingsScreenRoot(
         close = close,
         resetSettings = viewModel::resetSettings,
         setColorTheme = { colorTheme ->
-            viewModel.updateSetting { it.copy(
+            viewModel.updateSettings { it.copy(
                 colorTheme = colorTheme
             ) }
         },
         setEnablePeriodicAutosave = { enable ->
-            viewModel.updateSetting { it.copy(
+            viewModel.updateSettings { it.copy(
                 enablePeriodicAutosave = enable
             ) }
         },
         setAutosavePeriodInSeconds = { period ->
-            viewModel.updateSetting { it.copy(
+            viewModel.updateSettings { it.copy(
                 autosavePeriodInSeconds = period
             ) }
         },
         setInversionOfControl = { inversionOfControl ->
-            viewModel.updateSetting { it.copy(
+            viewModel.updateSettings { it.copy(
                 inversionOfControl = inversionOfControl
             ) }
         },
         setEnableTangentSnapping = { enable ->
-            viewModel.updateSetting { it.copy(
+            viewModel.updateSettings { it.copy(
                 enableTangentSnapping = enable
             ) }
         },
         setEnableAngleSnapping = { enable ->
-            viewModel.updateSetting { it.copy(
+            viewModel.updateSettings { it.copy(
                 enableAngleSnapping = enable
             ) }
         },
         setEnableCreatingAdditionPointsForCircleByCenterAndRadius = { enable ->
-            viewModel.updateSetting { it.copy(
+            viewModel.updateSettings { it.copy(
                 enableCreatingAdditionPointsForCircleByCenterAndRadius = enable
             ) }
         },
         setEnableCreatingAdditionPointsForCircleBy3Points = { enable ->
-            viewModel.updateSetting { it.copy(
+            viewModel.updateSettings { it.copy(
                 enableCreatingAdditionPointsForCircleBy3Points = enable
             ) }
         },
         setEnableCreatingAdditionPointsForLineBy2Points = { enable ->
-            viewModel.updateSetting { it.copy(
+            viewModel.updateSettings { it.copy(
                 enableCreatingAdditionPointsForLineBy2Points = enable
             ) }
         },

@@ -23,12 +23,17 @@ class MotionManager(
     private val recordHistory: () -> Unit,
 ) {
     var moving: Set<Ix> by mutableStateOf(emptySet())
+    // NOTE: these drift after global scaling, maybe just default to screen center?
+//    val preInfinityPoints: MutableMap<Ix, Point> = mutableMapOf()
 
     fun new(motion: Motion) {
         when (motion) {
-            is Motion.PointMotion ->
+            is Motion.Point ->
                 moving += motion.pointIndex
         }
+//        if (motion is Motion.PointToInfinity) {
+//            preInfinityPoints[motion.pointIndex] = motion.start
+//        }
         emissionScope.launch {
             motionFlow.emit(motion)
         }
@@ -70,7 +75,7 @@ class MotionManager(
             }
         }
         when (motion) {
-            is Motion.PointMotion ->
+            is Motion.Point ->
                 moving -= motion.pointIndex
         }
         objectModel.invalidate()

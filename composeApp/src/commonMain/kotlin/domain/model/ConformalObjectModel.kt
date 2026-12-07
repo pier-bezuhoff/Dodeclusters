@@ -1,6 +1,5 @@
 package domain.model
 
-import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
 import core.geometry.CircleOrLine
 import core.geometry.ConcreteArcPath

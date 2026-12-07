@@ -40,7 +40,6 @@ import dodeclusters.composeapp.generated.resources.circle_interpolation_in_betwe
 import dodeclusters.composeapp.generated.resources.circle_interpolation_prompt
 import dodeclusters.composeapp.generated.resources.circle_interpolation_title
 import domain.collectLatestWithLifecycle
-import domain.collectWithLifecycle
 import domain.expressions.InterpolationParameters
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.serialization.Serializable
