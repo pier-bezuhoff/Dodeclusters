@@ -1,6 +1,7 @@
 package ui.editor
 
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import domain.Ix
@@ -8,6 +9,7 @@ import domain.hug
 import domain.model.ConformalObjectModel
 import domain.model.Selection
 
+@Stable
 class SelectionManager(
     private val objectModel: ConformalObjectModel,
     selectionState: MutableState<Selection>,

@@ -387,6 +387,7 @@ private fun BoxScope.HUD(
                 noPhantomsSelected = hudState.noPhantomsSelected,
                 isLocked = hudState.selectionIsLocked,
                 showMovePointToInfinity = hudState.showMovePointToInfinity,
+                showMovePointFromInfinity = hudState.showMovePointFromInfinity,
                 showLabelButton = hudState.showLabelButton,
                 labelInputIsActive = hudState.labelInputIsActive,
                 labelProvider = labelProvider,
@@ -421,6 +422,11 @@ private fun BoxScope.HUD(
                 setStrategy = setRegionsManipulationStrategy,
             )
         }
+        ContextActions.POINT_TOOL ->
+            PointToolContextActions(
+                point2pointSnappingEnabled = true,
+                setPoint2pointSnappingEnabled = {},
+            )
         // TODO: confirm selection in rectangular-select
         ContextActions.INTERPOLATION ->
             InterpolationInterface(

@@ -1,22 +1,34 @@
 package ui.editor
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntSize
 import core.geometry.Line
 import core.geometry.Point
+import domain.Ix
 import domain.model.ConformalObjectModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
+@Stable
 class MotionManager(
     val motionFlow: MutableSharedFlow<Motion> = MutableSharedFlow(),
     private val objectModel: ConformalObjectModel,
     private val emissionScope: CoroutineScope,
     private val recordHistory: () -> Unit,
 ) {
+    var moving: Set<Ix> by mutableStateOf(emptySet())
+
     fun new(motion: Motion) {
+        when (motion) {
+            is Motion.PointMotion ->
+                moving += motion.pointIndex
+        }
         emissionScope.launch {
             motionFlow.emit(motion)
         }
@@ -56,6 +68,10 @@ class MotionManager(
                     )
                 )
             }
+        }
+        when (motion) {
+            is Motion.PointMotion ->
+                moving -= motion.pointIndex
         }
         objectModel.invalidate()
         recordHistory()

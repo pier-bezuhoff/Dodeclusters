@@ -1,6 +1,7 @@
 package ui.editor
 
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import core.geometry.CircleOrLine
@@ -46,6 +47,7 @@ import ui.editor.dialogs.DefaultRotationParameters
 import ui.tools.Tool
 
 // im abusing context(EditorViewModel) here, which is kinda lazy and NG
+@Stable
 class ExprAdjustmentManager(
     private val objectModel: ConformalObjectModel,
     submodeState: MutableState<Submode?>,

@@ -281,7 +281,15 @@ class EditorViewModel(
         val showMovePointToInfinity = selection.gCircles.singleOrNull()?.let { ix ->
             val o = objects[ix]
             val expr = objectModel.getExpr(ix)
+            ix !in motionManager.moving &&
             o is Point && o != Point.CONFORMAL_INFINITY &&
+            (expr == null || expr is Expr.Incidence && objects[expr.carrier] is Line)
+        } == true
+        val showMovePointFromInfinity = selection.gCircles.singleOrNull()?.let { ix ->
+            val o = objects[ix]
+            val expr = objectModel.getExpr(ix)
+            ix !in motionManager.moving &&
+            o == Point.CONFORMAL_INFINITY &&
             (expr == null || expr is Expr.Incidence && objects[expr.carrier] is Line)
         } == true
         HudState(
@@ -291,6 +299,7 @@ class EditorViewModel(
                 showArcPathContextActions -> ContextActions.ARC_PATH
                 showPartialArcPathContextActions -> ContextActions.PARTIAL_ARC_PATH
                 mode == Mode.RegionFill -> ContextActions.REGION_FILL
+                mode == ToolMode.POINT -> ContextActions.POINT_TOOL
                 else -> when (submodeType) {
                     Submode.Type.INTERPOLATION_ADJUSTMENT -> ContextActions.INTERPOLATION
                     Submode.Type.ROTATION_ADJUSTMENT -> ContextActions.ROTATION
@@ -308,6 +317,7 @@ class EditorViewModel(
             showAdjustExprButton = showAdjustExprButton,
             showOrientationToggle = canvasState.showDirectionArrows && !selectionIsLocked,
             showMovePointToInfinity = showMovePointToInfinity,
+            showMovePointFromInfinity = showMovePointFromInfinity,
             showLabelButton = selection.gCircles.size == 1 && selection.arcPaths.isEmpty(),
             labelInputIsActive = submodeType == Submode.Type.LABEL_INPUT,
             lineThicknessInputIsActive = submodeType == Submode.Type.LINE_THICKNESS_INPUT,
@@ -747,7 +757,6 @@ class EditorViewModel(
             gCircles = state.selection.gCircles.filter { it in objects.indices },
             arcPaths = state.selection.arcPaths.filter { it in objects.indices },
         )
-        val switchToMultiselect = selection.gCircles.size <= 1 && validSelection.gCircles.size > 1
         selection = validSelection
         if (state.center.isSpecified)
             centerizeTo(state.center.x, state.center.y)
@@ -760,8 +769,11 @@ class EditorViewModel(
             chessboardPattern = state.chessboardPattern,
         ) }
         objectModel.invalidate()
+        val switchToMultiselect =
+            mode == SelectionMode.Drag &&
+            validSelection.indices.size > 1
         if (switchToMultiselect) {
-            switchToMode(SelectionMode.Multiselect)
+            selectTool(Tool.Multiselect)
         }
     }
 
@@ -785,7 +797,6 @@ class EditorViewModel(
                 val presentState = saveState()
                 val newState = history.undo(presentState)
                 loadState(newState)
-                resetTransients()
             }
         }
         objectModel.invalidate()
@@ -798,7 +809,6 @@ class EditorViewModel(
         val presentState = saveState()
         val newState = history.redo(presentState)
         loadState(newState)
-        resetTransients()
         objectModel.invalidate()
     }
 
@@ -958,12 +968,12 @@ class EditorViewModel(
     }
 
     fun deleteSelection() {
-        val gCirclesToDelete = selection.gCircles
+        val gCirclesToDelete = selection.gCircles - motionManager.moving
         val arcPathsToDelete = selection.arcPaths
         if ((canvasState.showCircles && gCirclesToDelete.isNotEmpty() || arcPathsToDelete.isNotEmpty()) &&
             (mode is SelectionMode || mode == ToolMode.ARC_PATH) // allow instant arc-path deletion
         ) {
-            deleteObjectsWithDependenciesColorsAndRegions(selection.indices)
+            deleteObjectsWithDependenciesColorsAndRegions(gCirclesToDelete + arcPathsToDelete)
             recordHistory()
         }
     }
@@ -991,6 +1001,7 @@ class EditorViewModel(
                 }
             }
         }
+        arcPathPointsToDelete -= motionManager.moving
         val toDelete = indicesToDeleteSet + arcPathPointsToDelete
         val (deletedIndices, changedIndices) = expressions.deleteNodes(toDelete.toList())
         val visibleDeleted = deletedIndices.filter { ix ->
@@ -1050,6 +1061,7 @@ class EditorViewModel(
         }
 
     private fun switchToToolMode(newMode: ToolMode) {
+        // NOTE: toolbarState.activeTool is assumed to have already been set
         val firstArgType = newMode.signature.argTypes.firstOrNull()
         if (firstArgType?.let { Arg.Indices in it.possibleTypes } == true &&
             // we don't prompt to accept a singular GCircle
@@ -1078,6 +1090,7 @@ class EditorViewModel(
     }
 
     fun switchToMode(newMode: Mode) {
+        // NOTE: toolbarState.activeTool is assumed to have already been set
         if (newMode is ToolMode) {
             switchToToolMode(newMode)
         } else {
@@ -2135,10 +2148,7 @@ class EditorViewModel(
                         recordHistory()
                     }
                     else -> {
-                        clearSelection()
-                        // FIX: from-center directions changes after translations
-                        //  center2point is NG
-                        val center2point = (point.toOffset())
+                        val center2point = (point.toOffset() - absolute(canvasState.canvasCenter))
                         val direction = center2point.normalized
                         motionManager.new(
                             Motion.FreePointToInfinity(
@@ -2147,15 +2157,13 @@ class EditorViewModel(
                                 direction = direction,
                             )
                         )
-                        // TODO: freeze it from other changes
                         objectModel.invalidate()
                     }
                 }
             } else if (expr is Expr.Incidence && objects[expr.carrier] is Line) {
                 val point = objects[ix] as? Point ?: return
                 val carrier = objects[expr.carrier] as? Line ?: return
-                clearSelection()
-                val center2point = (point.toOffset())
+                val center2point = (point.toOffset() - absolute(canvasState.canvasCenter))
                 val positiveDirection =
                     carrier.directionX*center2point.x + carrier.directionY*center2point.y >= 0
                 motionManager.new(
@@ -2169,6 +2177,8 @@ class EditorViewModel(
             }
         }
     }
+
+    private fun movePointFromInfinity() {}
 
     private fun tapDuringDrag(absolutePosition: Offset) {
         // when multiple close candidates, show choice list
@@ -3485,6 +3495,7 @@ class EditorViewModel(
         ) }
     }
 
+    // NOTE: use via selectTool to update toolbarState
     fun toolAction(tool: Tool) {
 //        println("toolAction($tool)")
         when (tool) {
@@ -3554,6 +3565,7 @@ class EditorViewModel(
             Tool.BidirectionalSpiral -> {}
             Tool.InfinitePoint -> toolManager.addInfinitePointArg()
             Tool.MovePointToInfinity -> movePointToInfinity()
+            Tool.MovePointFromInfinity -> movePointFromInfinity()
         }
     }
 

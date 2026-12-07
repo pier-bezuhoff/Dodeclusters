@@ -1,6 +1,7 @@
 package ui.editor
 
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -10,6 +11,7 @@ import domain.expressions.ArcPath
 import domain.expressions.computeSagittaRatio
 import domain.model.PartialArcPath
 
+@Stable
 class PartialArcPathManager(
     partialArcPathState: MutableState<PartialArcPath?>,
 ) {

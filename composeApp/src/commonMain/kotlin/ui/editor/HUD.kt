@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import core.geometry.Point
 import dodeclusters.composeapp.generated.resources.Res
 import dodeclusters.composeapp.generated.resources.confirm
 import dodeclusters.composeapp.generated.resources.expand
@@ -264,6 +263,7 @@ fun BoxScope.SelectionContextActions(
             if (isLocked) {
                 SimpleToolButtonWithTooltip(Tool.Detach, buttonModifier, onClick = toolAction)
             }
+            // MAYBE: hide these when the point is in motion
             SimpleToolButtonWithTooltip(Tool.Duplicate, buttonModifier, onClick = toolAction)
             SimpleToolButtonWithTooltip(Tool.Delete, buttonModifier, onClick = toolAction)
         }
@@ -371,6 +371,7 @@ fun BoxScope.PointContextActions(
     noPhantomsSelected: Boolean,
     isLocked: Boolean,
     showMovePointToInfinity: Boolean,
+    showMovePointFromInfinity: Boolean,
     showLabelButton: Boolean,
     labelInputIsActive: Boolean,
     labelProvider: () -> String?,
@@ -378,10 +379,6 @@ fun BoxScope.PointContextActions(
     setLabel: (String) -> Unit = {},
     dismissLabelInput: () -> Unit = {},
 ) {
-    // TODO: system to return point back after moving it towards infinity without undo
-//    var movedToInfinity: Boolean by remember { mutableStateOf(false) }
-//    var pointBeforeInfinity: Point? by remember { mutableStateOf(null) }
-//    var pointOrderBeforeInfinity: Double? by remember { mutableStateOf(null) }
     Surface(
         Modifier
             .align(Alignment.CenterEnd)
@@ -425,6 +422,8 @@ fun BoxScope.PointContextActions(
             )
             if (showMovePointToInfinity) {
                 SimpleToolButtonWithTooltip(Tool.MovePointToInfinity, buttonModifier, onClick = toolAction)
+            } else if (showMovePointFromInfinity) {
+//                SimpleToolButtonWithTooltip(Tool.MovePointFromInfinity, buttonModifier, onClick = toolAction)
             }
             if (isLocked) {
                 SimpleToolButtonWithTooltip(Tool.Detach, buttonModifier, onClick = toolAction)
@@ -532,9 +531,20 @@ private fun PointContextActionsPreview() {
             noPhantomsSelected = true,
             isLocked = false,
             showMovePointToInfinity = true,
+            showMovePointFromInfinity = false,
             labelProvider = { null },
         )
     }
+}
+
+@Composable
+fun BoxScope.PointToolContextActions(
+    point2pointSnappingEnabled: Boolean,
+    setPoint2pointSnappingEnabled: (enabled: Boolean) -> Unit = {},
+) {
+    // toggle p2p snapping
+    // magnet icon
+    // intersection points by 2 objects
 }
 
 @Composable

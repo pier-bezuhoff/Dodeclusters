@@ -92,6 +92,7 @@ import dodeclusters.composeapp.generated.resources.flow_fill_description
 import dodeclusters.composeapp.generated.resources.flow_fill_name
 import dodeclusters.composeapp.generated.resources.flow_multiselect_description
 import dodeclusters.composeapp.generated.resources.flow_multiselect_name
+import dodeclusters.composeapp.generated.resources.from_infinity
 import dodeclusters.composeapp.generated.resources.fullscreen
 import dodeclusters.composeapp.generated.resources.hide_haired_arrow
 import dodeclusters.composeapp.generated.resources.hide_layers
@@ -121,7 +122,7 @@ import dodeclusters.composeapp.generated.resources.mark_as_phantoms_description
 import dodeclusters.composeapp.generated.resources.mark_as_phantoms_disabled_description
 import dodeclusters.composeapp.generated.resources.mark_as_phantoms_name
 import dodeclusters.composeapp.generated.resources.menu
-import dodeclusters.composeapp.generated.resources.move_point_to_infinity_description
+import dodeclusters.composeapp.generated.resources.move_point_from_infinity_name
 import dodeclusters.composeapp.generated.resources.move_point_to_infinity_name
 import dodeclusters.composeapp.generated.resources.multiselect
 import dodeclusters.composeapp.generated.resources.multiselect_description
@@ -645,8 +646,11 @@ sealed class Tool(
     )
     data object MovePointToInfinity : ContextAction(
         name = Res.string.move_point_to_infinity_name,
-        description = Res.string.move_point_to_infinity_description,
         icon = Res.drawable.to_infinity,
+    )
+    data object MovePointFromInfinity : ContextAction(
+        name = Res.string.move_point_from_infinity_name,
+        icon = Res.drawable.from_infinity,
     )
     data object SetLineThickness : ContextAction(
         name = Res.string.set_line_thickness,

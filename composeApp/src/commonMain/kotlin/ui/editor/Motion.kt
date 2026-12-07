@@ -79,4 +79,6 @@ sealed interface Motion {
             )
         }
     }
+
+    // TODO: move from infinity
 }

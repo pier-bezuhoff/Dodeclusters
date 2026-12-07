@@ -5,10 +5,12 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Stable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
+@Stable
 class AnimationManager(
     val animationFlow: MutableSharedFlow<ObjectAnimation> = MutableSharedFlow(),
     private val emissionScope: CoroutineScope,
