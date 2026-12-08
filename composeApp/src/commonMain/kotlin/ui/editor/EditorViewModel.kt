@@ -42,6 +42,7 @@ import core.geometry.conformal.generateSphereGrid
 import core.geometry.fromCorners
 import core.geometry.liesInside
 import core.geometry.scaled00
+import core.geometry.toPoint
 import core.geometry.translationDelta
 import domain.ColorAsCss
 import domain.Ix
@@ -2149,10 +2150,10 @@ class EditorViewModel(
                         recordHistory()
                     }
                     else -> {
-                        val center2point = (point.toOffset() - absolute(canvasState.canvasCenter))
+                        val center2point = point.toOffset() - absolute(canvasState.canvasCenter)
                         val direction = center2point.normalized
                         motionManager.new(
-                            Motion.FreePointToInfinity(
+                            Motion.FreePoint.ToInfinity(
                                 pointIndex = ix,
                                 start = point,
                                 direction = direction,
@@ -2164,11 +2165,11 @@ class EditorViewModel(
             } else if (expr is Expr.Incidence && objects[expr.carrier] is Line) {
                 val point = objects[ix] as? Point ?: return
                 val carrier = objects[expr.carrier] as? Line ?: return
-                val center2point = (point.toOffset() - absolute(canvasState.canvasCenter))
+                val center2point = point.toOffset() - absolute(canvasState.canvasCenter)
                 val positiveDirection =
                     carrier.directionX*center2point.x + carrier.directionY*center2point.y >= 0
                 motionManager.new(
-                    Motion.PointOnALineToInfinity(
+                    Motion.PointOnALine.ToInfinity(
                         pointIndex = ix,
                         start = point,
                         expr = expr,
@@ -2181,7 +2182,50 @@ class EditorViewModel(
     }
 
     private fun movePointFromInfinity() {
-        //todo
+        selection.gCircles.singleOrNull()?.let { ix ->
+            val expr = objectModel.getExpr(ix)
+            if (expr == null) {
+                when (objects[ix] as? Point) {
+                    Point.CONFORMAL_INFINITY -> {
+                        val absoluteScreenCenter = absolute(canvasState.canvasCenter)
+                        val end = motionManager.preInfinityPoint ?: absoluteScreenCenter.toPoint()
+                        val center2point = end.toOffset() - absoluteScreenCenter
+                        val direction = center2point.normalized
+                        motionManager.new(
+                            Motion.FreePoint.FromInfinity(
+                                pointIndex = ix,
+                                end = end,
+                                direction = direction,
+                            )
+                        )
+                        objectModel.invalidate()
+                    }
+                    else -> {}
+                }
+            } else if (expr is Expr.Incidence && objects[expr.carrier] is Line &&
+                objects[ix] == Point.CONFORMAL_INFINITY
+            ) {
+                val carrier = objectModel.downscaledObjects[expr.carrier] as? Line ?: return
+                val absoluteScreenCenter = absolute(canvasState.canvasCenter)
+                val end = motionManager.preInfinityPoint ?: absoluteScreenCenter.toPoint()
+                val projectedPoint = carrier.project(end.downscale())
+                val targetOrder = carrier.point2order(projectedPoint)
+                val targetExpr = expr.copy(
+                    parameters = expr.parameters.copy(order = targetOrder)
+                )
+                val center2point = end.toOffset() - absoluteScreenCenter
+                val positiveDirection =
+                    carrier.directionX*center2point.x + carrier.directionY*center2point.y >= 0
+                motionManager.new(
+                    Motion.PointOnALine.FromInfinity(
+                        pointIndex = ix,
+                        targetExpr = targetExpr,
+                        positiveDirection = positiveDirection,
+                    )
+                )
+                objectModel.invalidate()
+            }
+        }
     }
 
     private fun tapDuringDrag(absolutePosition: Offset) {
@@ -2587,7 +2631,7 @@ class EditorViewModel(
         }
         val order = carrier.point2order(newPoint)
         val newExpr = Expr.Incidence(IncidenceParameters(order), carrierIndex)
-        objectModel.changeExpr(pointIndex, newExpr).toSet()
+        objectModel.changeExpr(pointIndex, newExpr)
         objectModel.invalidatePositions()
     }
 
@@ -2604,7 +2648,7 @@ class EditorViewModel(
             ArcPathIncidenceParameters(arcIndex, arcPercentage),
             arcPathIndex,
         )
-        objectModel.changeExpr(pointIndex, newExpr).toSet()
+        objectModel.changeExpr(pointIndex, newExpr)
         objectModel.invalidatePositions()
     }
 
@@ -2976,7 +3020,12 @@ class EditorViewModel(
                     null -> if (movementAfterDown && canvasState.showCircles) {
                         if (selection.gCircles.none { isFree(it) }) {
                             highlightSelectionParents()
-                        } else if (selection.gCircles.size == 1 && objects[selection.gCircles.first()] is Point) {
+                        } else if (
+                            selection.gCircles.singleOrNull()?.let { ix ->
+                                val o = objects[ix]
+                                o is Point && o.isFinite
+                            } == true
+                        ) {
                             // this point is implied to be free by the first if
                             val pointIndex = selection.gCircles.first()
                             val point = objects[pointIndex] as Point
@@ -2987,7 +3036,7 @@ class EditorViewModel(
                             )) {
                                 is PointSnapResult.ArcPathIncidence,
                                 is PointSnapResult.Incidence,
-                                is PointSnapResult.Intersection -> {
+                                is PointSnapResult.Intersection -> if (point.isFinite) {
                                     showSnackbarMessage(SnackbarMessage.ATTACH_POINT_PROMPT)
                                 }
                                 else -> {}

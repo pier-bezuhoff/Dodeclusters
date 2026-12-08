@@ -185,7 +185,7 @@
     <string name="infinite_point_name">Infinite point</string>
     <string name="infinite_point_description">Use infinite point</string>
     <string name="move_point_to_infinity_name">Send to infinity</string>
-    <string name="move_point_from_infinity_name">Move from infinity</string>
+    <string name="move_point_from_infinity_name">Return from infinity</string>
     <string name="steps_slider_name">N steps</string>
     <string name="label_input_placeholder">&lt;enter label&gt;</string>
     <string name="line_thickness_input_placeholder">&lt;enter line thickness&gt;</string>

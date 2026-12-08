@@ -425,7 +425,7 @@ fun BoxScope.PointContextActions(
             if (showMovePointToInfinity) {
                 SimpleToolButtonWithTooltip(Tool.MovePointToInfinity, buttonModifier, onClick = toolAction)
             } else if (showMovePointFromInfinity) {
-//                SimpleToolButtonWithTooltip(Tool.MovePointFromInfinity, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.MovePointFromInfinity, buttonModifier, onClick = toolAction)
             }
             if (isLocked) {
                 SimpleToolButtonWithTooltip(Tool.Detach, buttonModifier, onClick = toolAction)

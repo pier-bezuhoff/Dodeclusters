@@ -1,10 +1,12 @@
 package ui.editor
 
 import androidx.compose.animation.core.EaseInExpo
+import androidx.compose.animation.core.EaseOutExpo
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isFinite
+import core.geometry.Line
 import core.geometry.Point
 import domain.Ix
 import domain.expressions.Expr
@@ -24,67 +26,148 @@ sealed interface Motion {
     }
 
     @Immutable
-    data class FreePointToInfinity(
-        override val pointIndex: Ix,
-        override val start: core.geometry.Point,
-        val direction: Offset = Offset(1f, 0f),
-    ) : PointToInfinity {
-        private val startX: Double = start.x
-        private val startY: Double = start.y
-        private val dx = direction.x
-        private val dy = direction.y
+    sealed interface PointFromInfinity : Motion.Point
 
-        init {
-            require(direction.isFinite && direction.getDistanceSquared() != 0f) {
-                "Invalid direction $direction"
+    @Immutable
+    sealed interface FreePoint : Motion.Point {
+        fun computeCurrentPoint(value: Float): core.geometry.Point
+
+        @Immutable
+        data class ToInfinity(
+            override val pointIndex: Ix,
+            override val start: core.geometry.Point,
+            val direction: Offset = Offset(1f, 0f),
+        ) : FreePoint, PointToInfinity {
+            private val startX: Double = start.x
+            private val startY: Double = start.y
+            private val dx = direction.x
+            private val dy = direction.y
+            val end = core.geometry.Point.CONFORMAL_INFINITY
+
+            init {
+                require(direction.isFinite && direction.getDistanceSquared() != 0f) {
+                    "Invalid direction $direction"
+                }
+            }
+
+            override fun computeCurrentPoint(value: Float): core.geometry.Point =
+                Point(
+                    startX + value*dx,
+                    startY + value*dy,
+                )
+
+            companion object {
+                // for non-exp easing choose ~3f
+                const val TARGET_VALUE_MULTIPLIER = 50f
+                val ANIMATION_SPEC = tween<Float>(
+                    durationMillis = 2_000,
+                    easing = EaseInExpo
+                )
+                // easings: https://developer.android.com/reference/kotlin/androidx/compose/animation/core/package-summary#Ease()
             }
         }
 
-        fun computeCurrentPoint(value: Float): core.geometry.Point =
-            Point(
-                startX + value*dx,
-                startY + value*dy,
-            )
+        @Immutable
+        data class FromInfinity(
+            override val pointIndex: Ix,
+            val end: core.geometry.Point,
+            val direction: Offset = Offset(1f, 0f),
+        ) : FreePoint, PointFromInfinity {
+            private val endX: Double = end.x
+            private val endY: Double = end.y
+            private val dx = direction.x
+            private val dy = direction.y
 
-        companion object {
-            // for non-exp easing choose ~3f
-            const val TARGET_VALUE_MULTIPLIER = 50f
-            val ANIMATION_SPEC = tween<Float>(
-                durationMillis = 2_000,
-                easing = EaseInExpo
-            )
+            init {
+                require(direction.isFinite && direction.getDistanceSquared() != 0f) {
+                    "Invalid direction $direction"
+                }
+            }
+
+            override fun computeCurrentPoint(value: Float): core.geometry.Point =
+                Point(
+                    endX + value*dx,
+                    endY + value*dy,
+                )
+
+            companion object {
+                const val TARGET_VALUE_MULTIPLIER = 50f
+                // from 1 to 0
+                val ANIMATION_SPEC = tween<Float>(
+                    durationMillis = 2_000,
+                    easing = EaseOutExpo
+                )
+            }
         }
     }
 
     @Immutable
-    data class PointOnALineToInfinity(
-        override val pointIndex: Ix,
-        override val start: core.geometry.Point,
-        val expr: Expr.Incidence,
-        val positiveDirection: Boolean = true,
-    ) : PointToInfinity {
-        private val order0: Double = expr.parameters.order
-        private val dOrder: Double =
-            if (positiveDirection) +1.0 else -1.0
+    sealed interface PointOnALine : Motion.Point {
 
-        fun computeCurrentPointOrder(value: Float): Double =
-            order0 + value * dOrder
+        fun computeCurrentPointOrder(value: Float): Double
 
-        fun computeCurrentPointExpr(value: Float): Expr.Incidence =
-            expr.copy(parameters =
-                expr.parameters.copy(
-                    order = computeCurrentPointOrder(value)
+        fun computeCurrentPointExpr(value: Float): Expr.Incidence
+
+        @Immutable
+        data class ToInfinity(
+            override val pointIndex: Ix,
+            override val start: core.geometry.Point,
+            val expr: Expr.Incidence,
+            val positiveDirection: Boolean = true,
+        ) : PointOnALine, PointToInfinity {
+            private val order0: Double = expr.parameters.order
+            private val dOrder: Double =
+                if (positiveDirection) +1.0 else -1.0
+            val targetExpr = expr.copy(parameters =
+                expr.parameters.copy(order = Line.ORDER_OF_CONFORMAL_INFINITY)
+            )
+
+            override fun computeCurrentPointOrder(value: Float): Double =
+                order0 + value * dOrder
+
+            override fun computeCurrentPointExpr(value: Float): Expr.Incidence =
+                expr.copy(parameters =
+                    expr.parameters.copy(
+                        order = computeCurrentPointOrder(value)
+                    )
                 )
-            )
 
-        companion object {
-            const val TARGET_VALUE_MULTIPLIER = 0.01f
-            val ANIMATION_SPEC = tween<Float>(
-                durationMillis = 2_000,
-                easing = EaseInExpo
-            )
+            companion object {
+                const val TARGET_VALUE_MULTIPLIER = 0.01f
+                val ANIMATION_SPEC = tween<Float>(
+                    durationMillis = 2_000,
+                    easing = EaseInExpo
+                )
+            }
+        }
+
+        @Immutable
+        data class FromInfinity(
+            override val pointIndex: Ix,
+            val targetExpr: Expr.Incidence,
+            val positiveDirection: Boolean = true,
+        ) : PointOnALine, PointFromInfinity {
+            private val order0: Double = targetExpr.parameters.order
+            private val dOrder: Double =
+                if (positiveDirection) +1.0 else -1.0
+
+            override fun computeCurrentPointOrder(value: Float): Double =
+                order0 + value * dOrder
+
+            override fun computeCurrentPointExpr(value: Float): Expr.Incidence =
+                targetExpr.copy(parameters =
+                    targetExpr.parameters.copy(
+                        order = computeCurrentPointOrder(value)
+                    )
+                )
+
+            companion object {
+                const val TARGET_VALUE_MULTIPLIER = 0.01f
+                val ANIMATION_SPEC = tween<Float>(
+                    durationMillis = 2_000,
+                    easing = EaseOutExpo
+                )
+            }
         }
     }
-
-    // TODO: move from infinity
 }

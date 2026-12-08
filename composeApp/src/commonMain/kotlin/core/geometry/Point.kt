@@ -243,3 +243,6 @@ data class Point(
         }
     }
 }
+
+fun Offset.toPoint(): Point =
+    Point.fromOffset(this)

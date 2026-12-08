@@ -8,13 +8,16 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 
 @Stable
 class AnimationManager(
-    val animationFlow: MutableSharedFlow<ObjectAnimation> = MutableSharedFlow(),
     private val emissionScope: CoroutineScope,
 ) {
+    val animationFlow: SharedFlow<ObjectAnimation>
+        field = MutableSharedFlow()
+
     // MAYBE: use context(viewModel: ViewModel) to access viewModelScope instead
     fun new(animation: ObjectAnimation) {
         emissionScope.launch {
