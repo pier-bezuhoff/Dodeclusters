@@ -102,7 +102,16 @@ sealed interface Motion {
     }
 
     @Immutable
-    sealed interface PointOnALine : Motion.Point {
+    sealed interface BoundedPoint : Motion.Point {
+        // on line/circle/arc-path
+//        data class Cyclic(
+//            override val pointIndex: Ix,
+//            val velocity: Float,
+//        ) : BoundedPoint
+    }
+
+    @Immutable
+    sealed interface PointOnALine : BoundedPoint {
 
         fun computeCurrentPointOrder(value: Float): Double
 

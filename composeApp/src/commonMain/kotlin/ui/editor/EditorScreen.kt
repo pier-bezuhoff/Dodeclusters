@@ -215,7 +215,7 @@ fun EditorScreenRoot(
         hidePanel = viewModel::hidePanel,
         undo = viewModel::undo,
         redo = viewModel::redo,
-        switchToCategory = { viewModel.switchToCategory(it, togglePanel = true) },
+        switchToCategory = { viewModel.selectCategory(it, togglePanel = true) },
         selectTool = { viewModel.selectTool(it, togglePanel = false) },
         selectToolAndTogglePanel = { viewModel.selectTool(it, togglePanel = true) },
         getColorsByMostUsed = viewModel::getColorsByMostUsed,

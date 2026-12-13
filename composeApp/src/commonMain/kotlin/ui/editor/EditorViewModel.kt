@@ -749,15 +749,14 @@ class EditorViewModel(
 
     private fun loadState(state: SaveState) {
         resetTransients()
+        clearSelection() // triggers redraw
         regions = emptyList() // important, since draws are async (otherwise can crash)
         objectModel.loadState(state)
-        clearSelection() // triggers redraw
         regions = state.regions // triggers redraw
         val validSelection = state.selection.copy( // just in case
             gCircles = state.selection.gCircles.filter { it in objects.indices },
             arcPaths = state.selection.arcPaths.filter { it in objects.indices },
         )
-        selection = validSelection
         if (state.center.isSpecified)
             centerizeTo(state.center.x, state.center.y)
         else
@@ -768,14 +767,11 @@ class EditorViewModel(
             chessboardColor = state.chessboardColor ?: currentColor,
             chessboardPattern = state.chessboardPattern,
         ) }
-        objectModel.invalidate()
-        val switchToMultiselect =
-            mode == SelectionMode.Drag &&
-            validSelection.indices.size > 1
-        if (switchToMultiselect) {
-            selectTool(Tool.Multiselect) // also clears selection
-            selection = validSelection
+        if (validSelection.size > 1) {
+            ensureTool(Tool.Multiselect) // also clears selection
         }
+        selection = validSelection
+        objectModel.invalidate()
     }
 
     fun undo() {
@@ -791,10 +787,11 @@ class EditorViewModel(
             }
             else -> {
                 when (submode) {
-                    is Submode.RotateStereographicSphere -> switchToCategory(Category.Drag)
-                    else -> switchToMode(mode) // clears up stuff
+                    is Submode.RotateStereographicSphere ->
+                        selectCategory(Category.Drag)
+                    else -> {}
                 }
-                clearSelection()
+                resetMode()
                 val presentState = saveState()
                 val newState = history.undo(presentState)
                 loadState(newState)
@@ -806,7 +803,7 @@ class EditorViewModel(
     fun redo() {
         if (!redoIsEnabled)
             return
-        switchToMode(mode)
+        resetMode()
         val presentState = saveState()
         val newState = history.redo(presentState)
         loadState(newState)
@@ -1061,6 +1058,16 @@ class EditorViewModel(
             is Arg.InfinitePoint -> Point.CONFORMAL_INFINITY
         }
 
+    private fun resetMode() {
+        when (mode) {
+            ToolMode.ARC_PATH ->
+                clearSelection()
+            else -> {}
+        }
+        partialArgList = null
+        resetTransients()
+    }
+
     private fun switchToToolMode(newMode: ToolMode) {
         // NOTE: toolbarState.activeTool is assumed to have already been set
         val firstArgType = newMode.signature.argTypes.firstOrNull()
@@ -1086,23 +1093,7 @@ class EditorViewModel(
             }
         }
         mode = newMode
-        submode = null
-        partialArcPath = null
-    }
-
-    fun switchToMode(newMode: Mode) {
-        // NOTE: toolbarState.activeTool is assumed to have already been set
-        if (newMode is ToolMode) {
-            switchToToolMode(newMode)
-        } else {
-            if (mode is SelectionMode && newMode is SelectionMode && newMode != mode) {
-                clearSelection()
-            }
-            mode = newMode
-            submode = null
-            partialArgList = null
-            partialArcPath = null
-        }
+        resetTransients()
     }
 
     fun absolute(visiblePosition: Offset): Offset =
@@ -1546,20 +1537,44 @@ class EditorViewModel(
         }
     }
 
+    private fun openDialog(dialogType: DialogType) {
+        updateUiState { it.copy(
+            openedDialog = dialogType
+        ) }
+    }
+
+    fun activateDrag() {
+        if (mode is SelectionMode && mode != SelectionMode.Drag) {
+            clearSelection()
+        }
+        mode = SelectionMode.Drag
+    }
+
+    fun activateMultiselect() {
+        if (mode is SelectionMode) {
+            clearSelection()
+        }
+        mode = SelectionMode.Multiselect
+    }
+
     fun activateRectangularSelect() {
-        switchToMode(SelectionMode.Multiselect)
+        ensureTool(Tool.Multiselect)
         clearSelection()
         submode = Submode.RectangularSelect()
     }
 
     fun activateFlowSelect() {
-        switchToMode(SelectionMode.Multiselect)
+        ensureTool(Tool.Multiselect)
         clearSelection()
         submode = Submode.FlowSelect()
     }
 
+    fun activateRegionFill() {
+        mode = Mode.RegionFill
+    }
+
     fun activateFlowFill() {
-        switchToMode(Mode.RegionFill)
+        ensureTool(Tool.RegionFill)
         submode = Submode.FlowFill()
     }
 
@@ -1568,12 +1583,12 @@ class EditorViewModel(
             // forces to select all instead of toggling
             clearSelection()
         }
-        switchToCategory(Category.Multiselect)
+        selectCategory(Category.Multiselect)
         toggleSelectAll()
     }
 
     fun toggleSelectAll() {
-        switchToMode(SelectionMode.Multiselect)
+        ensureTool(Tool.Multiselect)
         updateCanvasState { it.copy(
             showCircles = true
         ) }
@@ -1601,8 +1616,9 @@ class EditorViewModel(
         updateCanvasState { it.copy(
             showCircles = !it.showCircles
         ) }
-        if (!canvasState.showCircles && mode is ToolMode)
-            switchToMode(SelectionMode.Drag)
+        if (!canvasState.showCircles && mode is ToolMode) {
+            selectTool(Tool.Drag)
+        }
         clearSelection()
     }
 
@@ -1618,10 +1634,11 @@ class EditorViewModel(
     fun toggleStereographicRotationMode() {
         if (mode == ViewMode.StereographicRotation) {
             submode = null
-            switchToCategory(Category.Drag)
+            selectTool(Tool.Drag)
         } else {
+            resetTransients()
             clearSelection()
-            switchToMode(ViewMode.StereographicRotation)
+            mode = ViewMode.StereographicRotation
             val sphereProjection = Circle(
                 computeAbsoluteCenter() ?: Offset.Zero,
                 // sphere radius == equator radius
@@ -1688,19 +1705,15 @@ class EditorViewModel(
     }
 
     fun showNewBlankPrompt() {
-        updateUiState { it.copy(
-            openedDialog = DialogType.SAVE_PROMPT
-        ) }
+        openDialog(DialogType.SAVE_PROMPT)
         queuedAction = Action.NEW_BLANK
     }
 
     fun concludeRegionColorPicker(colorPickerParameters: ColorPickerParameters) {
-        updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        closeDialog()
         currentColor = colorPickerParameters.currentColor
         this.colorPickerParameters = colorPickerParameters
-        switchToCategory(Category.Region)
+        selectCategory(Category.Region)
     }
 
     fun concludeBorderColorPicker(colorPickerParameters: ColorPickerParameters) {
@@ -1710,9 +1723,7 @@ class EditorViewModel(
                 it.copy(borderColor = color)
             }
         }
-        updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        closeDialog()
         this.colorPickerParameters = colorPickerParameters
         objectModel.invalidate()
         recordHistory()
@@ -1728,9 +1739,7 @@ class EditorViewModel(
                 )
             }
         }
-        updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        closeDialog()
         this.colorPickerParameters = colorPickerParameters
         objectModel.invalidate()
         recordHistory()
@@ -1740,30 +1749,26 @@ class EditorViewModel(
         updateCanvasState { it.copy(
             backgroundColor = colorPickerParameters.currentColor
         ) }
-        updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        closeDialog()
         this.colorPickerParameters = colorPickerParameters
         recordHistory()
     }
 
     fun setNewRegionColorToSelectedColorSplash(color: Color) {
-        updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        closeDialog()
         currentColor = color
-        switchToCategory(Category.Region)
+        selectCategory(Category.Region)
     }
 
     fun dismissRegionColorPicker() {
         val tool = mode.tool
         val category = toolbarState.categories.firstOrNull { tool in it.tools }
         if (category != null) {
-            selectCategory(category, togglePanel = true)
+            setActiveCategory(category, togglePanel = true)
         }
+        closeDialog()
         updateUiState { it.copy(
             toolbarState = it.toolbarState.copy(activeTool = tool),
-            openedDialog = null
         ) }
     }
 
@@ -1958,7 +1963,7 @@ class EditorViewModel(
                 listOf(ix) + findSiblingsAndParents(ix)
             }.distinct()
             if (familyMembers.size > 1 && mode == SelectionMode.Drag) {
-                switchToMode(SelectionMode.Multiselect)
+                selectTool(Tool.Multiselect)
             }
             selection = Selection(gCircles = familyMembers)
         }
@@ -3219,16 +3224,16 @@ class EditorViewModel(
         }
     }
 
-    fun switchToCategory(category: Category, togglePanel: Boolean = false) {
+    fun selectCategory(category: Category, togglePanel: Boolean = false) {
         val defaultTool = toolbarState.getDefaultTool(category)
         if (defaultTool == null) {
-            selectCategory(category, togglePanel = togglePanel)
+            setActiveCategory(category, togglePanel = togglePanel)
         } else {
             selectTool(defaultTool, togglePanel = togglePanel)
         }
     }
 
-    private fun selectCategory(category: Category, togglePanel: Boolean = false) {
+    private fun setActiveCategory(category: Category, togglePanel: Boolean = false) {
         updateUiState {
             val wasSelected = it.toolbarState.activeCategory == category
             val panelWasShown = it.showPanel
@@ -3263,8 +3268,14 @@ class EditorViewModel(
                     .copy(activeTool = tool)
             ) }
         }
-        selectCategory(category, togglePanel = togglePanel)
+        setActiveCategory(category, togglePanel = togglePanel)
         toolAction(tool)
+    }
+
+    private fun ensureTool(tool: Tool) {
+        if (mode.tool != tool) {
+            selectTool(tool, togglePanel = false)
+        }
     }
 
     fun processKeyboardAction(action: KeyboardAction) {
@@ -3285,12 +3296,12 @@ class EditorViewModel(
                 KeyboardAction.UNDO -> undo()
                 KeyboardAction.REDO -> redo()
                 KeyboardAction.CANCEL -> cancelOngoingActions()
-                KeyboardAction.MOVE -> switchToCategory(Category.Drag)
-                KeyboardAction.SELECT -> switchToCategory(Category.Multiselect)
-                KeyboardAction.REGION -> switchToCategory(Category.Region)
+                KeyboardAction.MOVE -> selectCategory(Category.Drag)
+                KeyboardAction.SELECT -> selectCategory(Category.Multiselect)
+                KeyboardAction.REGION -> selectCategory(Category.Region)
                 KeyboardAction.PALETTE -> toolAction(Tool.Palette)
-                KeyboardAction.TRANSFORM -> switchToCategory(Category.Transform)
-                KeyboardAction.CREATE -> switchToCategory(Category.Create)
+                KeyboardAction.TRANSFORM -> selectCategory(Category.Transform)
+                KeyboardAction.CREATE -> selectCategory(Category.Create)
                 KeyboardAction.OPEN -> requestOpenFile()
                 KeyboardAction.SAVE -> requestSaveFileAs()
                 KeyboardAction.CONFIRM -> confirmCurrentAction()
@@ -3319,9 +3330,7 @@ class EditorViewModel(
                 exprAdjustmentManager.startBiInversionParameterAdjustment()
             ToolMode.LOXODROMIC_MOTION ->
                 exprAdjustmentManager.startLoxodromicMotionParameterAdjustment()
-            ToolMode.CIRCLE_EXTRAPOLATION -> updateUiState { it.copy(
-                openedDialog = DialogType.CIRCLE_EXTRAPOLATION
-            ) }
+            ToolMode.CIRCLE_EXTRAPOLATION -> openDialog(DialogType.CIRCLE_EXTRAPOLATION)
             // create
             ToolMode.CIRCLE_BY_CENTER_AND_RADIUS ->
                 toolManager.completeCircleByCenterAndRadius()
@@ -3344,7 +3353,7 @@ class EditorViewModel(
         when (mode) { // reset mode
             is ToolMode -> { // double esc to got to drag
                 if (submode == null && partialArgList?.args?.isNotEmpty() != true && partialArcPath == null) {
-                    switchToCategory(Category.Drag)
+                    selectCategory(Category.Drag)
                 } else {
                     if (submode is Submode.ExprAdjustment<*>) {
                         exprAdjustmentManager.cancelExprAdjustment()
@@ -3357,10 +3366,10 @@ class EditorViewModel(
             }
             ViewMode.StereographicRotation -> {
                 // maybe undo the rotation
-                switchToCategory(Category.Drag)
+                selectCategory(Category.Drag)
             }
             Mode.RegionFill -> {
-                switchToCategory(Category.Drag)
+                selectCategory(Category.Drag)
             }
             is SelectionMode -> {
                 when (submode) {
@@ -3378,11 +3387,11 @@ class EditorViewModel(
                                 submode = null
                                 clearSelection()
                             } else {
-                                switchToCategory(Category.Drag)
+                                selectCategory(Category.Drag)
                             }
                         }
                         Mode.RegionFill -> {
-                            switchToCategory(Category.Drag)
+                            selectCategory(Category.Drag)
                         }
                         else -> {
                             submode = null
@@ -3422,9 +3431,7 @@ class EditorViewModel(
     }
 
     fun resetCircleExtrapolation() {
-        updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        closeDialog()
         partialArgList = PartialArgList(
             Tool.CircleExtrapolation.signature,
             Tool.CircleExtrapolation.nonEqualityConditions
@@ -3453,9 +3460,7 @@ class EditorViewModel(
     fun confirmDialogSelectedParameters(
         parameters: Parameters
     ) {
-        updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        closeDialog()
         adjustExprParameters(parameters)
         confirmAdjustedParameters()
     }
@@ -3477,9 +3482,7 @@ class EditorViewModel(
     }
 
     fun onSaveFinished(saveResult: SaveResult) {
-        updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        closeDialog()
         when (saveResult) {
             is SaveResult.Success -> {
                 saveConfig = saveResult.asSaveConfig()
@@ -3520,9 +3523,7 @@ class EditorViewModel(
             regionsOpacity = newRegionsOpacity,
             regionsBlendModeType = newRegionsBlendModeType,
         ) }
-        updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        closeDialog()
     }
 
     // context: pArgList is full and we are in submode
@@ -3548,32 +3549,24 @@ class EditorViewModel(
         ) }
     }
 
-    // NOTE: use via selectTool to update toolbarState
+    /** NOTE: use via selectTool to update toolbarState and reset leftovers */
     fun toolAction(tool: Tool) {
 //        println("toolAction($tool)")
         when (tool) {
             Tool.Undo -> undo()
             Tool.Redo -> redo()
-            Tool.Save -> updateUiState { it.copy(
-                openedDialog = DialogType.SAVE_OPTIONS
-            ) }
-            Tool.Drag -> switchToMode(SelectionMode.Drag)
-            Tool.Multiselect -> {
-                if (mode == SelectionMode.Multiselect)
-                    clearSelection()
-                switchToMode(SelectionMode.Multiselect)
-            }
+            Tool.Save -> openDialog(DialogType.SAVE_OPTIONS)
+            Tool.Drag -> activateDrag()
+            Tool.Multiselect -> activateMultiselect()
             Tool.RectangularSelect -> activateRectangularSelect()
             Tool.FlowSelect -> activateFlowSelect()
             Tool.ToggleSelectAll -> toggleSelectAll()
-            Tool.RegionFill -> switchToMode(Mode.RegionFill)
+            Tool.RegionFill -> activateRegionFill()
             Tool.FlowFill -> activateFlowFill()
             Tool.FillChessboardPattern -> cycleChessboardPattern()
             Tool.RestrictRegionToSelection -> toggleRestrictRegionsToSelection()
             Tool.DeleteAllParts -> deleteAllRegions()
-            Tool.BlendSettings -> updateUiState { it.copy(
-                openedDialog = DialogType.BLEND_SETTINGS
-            ) }
+            Tool.BlendSettings -> openDialog(DialogType.BLEND_SETTINGS)
             Tool.ToggleObjects -> toggleShowCircles()
             Tool.TogglePhantoms -> togglePhantomObjects()
             Tool.HideUI -> hideUIFor30s()
@@ -3581,15 +3574,11 @@ class EditorViewModel(
                 showDirectionArrows = !it.showDirectionArrows
             ) }
             // TODO: 2 options: solid color or external image
-            Tool.AddBackgroundImage -> updateUiState { it.copy(
-                openedDialog = DialogType.BACKGROUND_COLOR_PICKER
-            ) }
+            Tool.AddBackgroundImage -> openDialog(DialogType.BACKGROUND_COLOR_PICKER)
             Tool.StereographicRotation -> toggleStereographicRotationMode()
             Tool.InsertCenteredCross -> toolManager.insertCenteredCross()
             Tool.CompleteArcPath -> partialArcPathManager.completeArcPath()
-            Tool.Palette -> updateUiState { it.copy(
-                openedDialog = DialogType.REGION_FILL_COLOR_PICKER
-            ) }
+            Tool.Palette -> openDialog(DialogType.REGION_FILL_COLOR_PICKER)
             Tool.Expand -> scaleSelection(HUD_ZOOM_INCREMENT)
             Tool.Shrink -> scaleSelection(1/HUD_ZOOM_INCREMENT)
             Tool.Detach -> detachEverySelectedObject()
@@ -3599,12 +3588,8 @@ class EditorViewModel(
                     markSelectedObjectsAsPhantoms()
                 else unmarkSelectedObjectsAsPhantoms()
             Tool.Duplicate -> duplicateSelection()
-            Tool.BorderColor, Tool.PointColor -> updateUiState { it.copy(
-                openedDialog = DialogType.BORDER_COLOR_PICKER
-            ) }
-            Tool.FillColor -> updateUiState { it.copy(
-                openedDialog = DialogType.FILL_COLOR_PICKER
-            ) }
+            Tool.BorderColor, Tool.PointColor -> openDialog(DialogType.BORDER_COLOR_PICKER)
+            Tool.FillColor -> openDialog(DialogType.FILL_COLOR_PICKER)
             Tool.SetLineThickness -> submode = Submode.LineThicknessInput
             Tool.SetLabel -> submode = Submode.LabelInput
             Tool.Delete -> deleteSelection()
@@ -3737,12 +3722,12 @@ class EditorViewModel(
         updateUiState { it.copy(
             toolbarState = it.toolbarState.copy(categoryDefaultIndices = settings.categoryDefaultIndices)
         ) }
-        switchToCategory(toolbarState.activeCategory)
+        selectCategory(toolbarState.activeCategory)
     }
 
     private fun restoreFromState(state: SaveState) {
         if (mode !is SelectionMode) {
-            switchToMode(SelectionMode.Drag)
+            selectTool(Tool.Drag)
         }
         loadState(state)
         resetHistory()
@@ -3752,8 +3737,6 @@ class EditorViewModel(
     private fun restoreFromVMState(state: State) {
         loadNewConstellation(state.constellation)
         centerizeTo(state.centerX, state.centerY)
-        val switchToMultiselect = state.selection.size > 1 && selection.gCircles.size <= 1
-        selection = Selection(gCircles = state.selection)
         state.regionColor?.let {
             currentColor = it
         }
@@ -3761,10 +3744,12 @@ class EditorViewModel(
             chessboardColor = state.chessboardColor ?: it.chessboardColor,
             chessboardPattern = state.chessboardPattern,
         ) }
-        resetHistory()
-        if (switchToMultiselect) {
-            switchToMode(SelectionMode.Multiselect)
+        if (state.selection.size > 1) {
+            ensureTool(Tool.Multiselect)
         }
+        selection = Selection(gCircles = state.selection)
+        objectModel.invalidate()
+        resetHistory()
     }
 
     /** caches latest [SaveState] using platform-specific local storage */

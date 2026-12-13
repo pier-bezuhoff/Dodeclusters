@@ -66,8 +66,13 @@ enum class ToolMode(
     val nonEqualityConditions: List<NonEqualityCondition> = tool.nonEqualityConditions
 
     companion object {
-        fun correspondingTo(tool: Tool.MultiArg): ToolMode =
-            ToolMode.entries.first { it.tool == tool }
+        fun correspondingTo(tool: Tool.MultiArg): ToolMode {
+            val toolMode = ToolMode.entries.firstOrNull { it.tool == tool }
+            if (toolMode == null)
+                throw IllegalArgumentException("Tool.Multiarg $tool has no associated ToolMode among ${ToolMode.entries.toList()}," +
+                        " but this association must be bijection! Add its corresponding ToolMode.")
+            return toolMode
+        }
     }
 }
 

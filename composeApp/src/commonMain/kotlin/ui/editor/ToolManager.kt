@@ -33,6 +33,7 @@ import domain.settings.Settings
 import ui.editor.EditorViewModel.Companion.downscale
 import ui.editor.EditorViewModel.Companion.upscale
 import ui.editor.dialogs.DefaultExtrapolationParameters
+import ui.tools.Category
 import ui.tools.Tool
 
 @Stable
@@ -73,7 +74,7 @@ class ToolManager(
         expressions.addFree()
         expressions.addFree()
         viewModel.createNewGCircles(listOf(horizontalLine, verticalLine))
-        viewModel.switchToMode(SelectionMode.Multiselect) // idk it's weird
+        viewModel.selectCategory(Category.Multiselect)
         val indices = listOf(objects.size - 2, objects.size - 1)
         selection = Selection(gCircles = indices)
         viewModel.recordHistory()
