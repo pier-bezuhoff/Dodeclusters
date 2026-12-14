@@ -573,9 +573,7 @@ class ToolManager(
     fun completeCircleExtrapolation(
         params: ExtrapolationParameters,
     ) {
-        viewModel.updateUiState { it.copy(
-            openedDialog = null
-        ) }
+        viewModel.closeDialog()
         val argList = partialArgList ?: return
         require(argList.args.size == 2)
         val startCircle = argList.args[0] as Arg.CLI
@@ -602,6 +600,26 @@ class ToolManager(
             viewModel.recordHistory()
         } // it could have already been done from realized PSR.Eq, which results in Arg.Point.Index
         partialArgList = argList.copyEmpty()
+    }
+
+    context(viewModel: EditorViewModel)
+    fun completeAngle() {
+        val argList = partialArgList ?: return
+        require(argList.args.size == 2)
+        val startCircle = argList.args[0] as Arg.CLI
+        val endCircle = argList.args[1] as Arg.CLI
+        objectModel.measurers += Measurer.Angle.By2Circles(
+            circle1 = startCircle.index,
+            circle2 = endCircle.index,
+            reverseCircle1 = false,
+            reverseCircle2 = false,
+            style = Measurer.Angle.Style(
+                color = viewModel.currentColor,
+            ),
+        )
+        partialArgList = argList.copyEmpty()
+        objectModel.invalidate()
+        viewModel.recordHistory()
     }
 
 }

@@ -209,7 +209,7 @@ fun EditorScreenRoot(
         openNewBlank = viewModel::showNewBlankPrompt,
         openFile = viewModel::requestOpenFile,
         showSaveOptionsDialog = {
-            viewModel.toolAction(Tool.Save)
+            viewModel.invokeTool(Tool.Save)
         },
         openSettings = openSettings,
         hidePanel = viewModel::hidePanel,

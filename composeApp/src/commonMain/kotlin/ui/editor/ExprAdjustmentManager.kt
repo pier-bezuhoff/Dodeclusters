@@ -843,7 +843,7 @@ class ExprAdjustmentManager(
                     viewModel.defaultLoxodromicMotionParameters = viewModel.defaultLoxodromicMotionParameters.copy(
                         bidirectional = bidirectional,
                     )
-                    viewModel.regions = viewModel.regions.withoutOccupiedRegions(sm)
+                    viewModel.objectModel.regions = viewModel.regions.withoutOccupiedRegions(sm)
                     viewModel.deleteObjectsWithDependenciesColorsAndRegions(
                         indicesToDelete =
                             sm.adjustables.flatMap { it.occupiedIndices } +
@@ -924,7 +924,7 @@ class ExprAdjustmentManager(
         sm: Submode.ExprAdjustment<Expr.Conformal.OneToMany>,
         parameters: Parameters,
     ): Submode.ExprAdjustment<Expr.Conformal.OneToMany> {
-        viewModel.regions = viewModel.regions.withoutOccupiedRegions(sm)
+        viewModel.objectModel.regions = viewModel.regions.withoutOccupiedRegions(sm)
         for (arcPathAdjustable in sm.arcPathAdjustables) {
             objectModel.removeObjectsAt(arcPathAdjustable.occupiedIndices)
         }

@@ -6,10 +6,11 @@ import domain.Ix
 import kotlinx.serialization.Serializable
 
 @Immutable
-sealed interface MeasureObject {
+@Serializable
+sealed interface Measurer {
     @Immutable
     @Serializable
-    sealed interface Angle : MeasureObject {
+    sealed interface Angle : Measurer {
         @Serializable
         enum class LineStyle {
             SINGLE, DOUBLE, TRIPLE,
@@ -25,14 +26,6 @@ sealed interface MeasureObject {
         )
         val style: Style
 
-        @Immutable
-        @Serializable
-        data class By3Points(
-            val start: Ix,
-            val pivot: Ix,
-            val end: Ix,
-            override val style: Style,
-        ) : Angle
         // add context action: cycle thru 4 adj angles
         // possibly imaginary
         @Immutable

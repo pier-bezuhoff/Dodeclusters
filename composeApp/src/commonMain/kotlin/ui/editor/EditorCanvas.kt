@@ -178,7 +178,6 @@ fun BoxScope.EditorCanvas(
     val hudState = viewModel.hudState
     val mode = viewModel.mode
     val selection = viewModel.selection
-    val settings by viewModel.settingsFlow.collectAsStateWithLifecycle()
     val concretePositions = remember(canvasState.canvasSize, density) {
         ConcreteOnScreenPositions(canvasState.canvasSize.toSize(), density)
     }
@@ -286,7 +285,7 @@ fun BoxScope.EditorCanvas(
             selectionContainsOnlyImaginaryCircles = {
                 selection.gCircles.all { objectModel.displayObjects[it] is ImaginaryCircle }
             },
-            toolAction = viewModel::toolAction,
+            invokeTool = viewModel::invokeTool,
             onScale = viewModel::scaleViaSlider,
             onScaleFinished = viewModel::finishScalingViaSlider,
             onRotate = viewModel::rotateViaHandle,
@@ -329,7 +328,7 @@ private fun BoxScope.HUD(
     rotationHandleAngleProvider: () -> Float,
     labelProvider: () -> String?,
     selectionContainsOnlyImaginaryCircles: () -> Boolean = { false },
-    toolAction: (Tool) -> Unit = {},
+    invokeTool: (Tool) -> Unit = {},
     onScale: (newScaleSliderPercentage: Float) -> Unit = {},
     onScaleFinished: () -> Unit = {},
     onRotate: (newRotationAngle: Float) -> Unit = {},
@@ -371,7 +370,7 @@ private fun BoxScope.HUD(
                 isLocked = hudState.selectionIsLocked,
                 labelInputIsActive = hudState.labelInputIsActive,
                 labelProvider = labelProvider,
-                toolAction = toolAction,
+                invokeTool = invokeTool,
                 onScale = onScale,
                 onScaleFinished = onScaleFinished,
                 onRotate = onRotate,
@@ -394,7 +393,7 @@ private fun BoxScope.HUD(
                 showLabelButton = hudState.showLabelButton,
                 labelInputIsActive = hudState.labelInputIsActive,
                 labelProvider = labelProvider,
-                toolAction = toolAction,
+                invokeTool = invokeTool,
                 setLabel = setLabel,
                 dismissLabelInput = dismissInputSubmode,
             )
@@ -408,7 +407,7 @@ private fun BoxScope.HUD(
                 mostCommonFillColor = hudState.mostCommonFillColorOfSelection,
                 lineThickness = hudState.mostCommonLineThicknessOfSelection ?: pathStroke.width,
                 lineThicknessInputIsActive = hudState.lineThicknessInputIsActive,
-                toolAction = toolAction,
+                invokeTool = invokeTool,
                 setLineThickness = setLineThickness,
                 dismissLineThicknessInput = dismissInputSubmode,
             )
@@ -416,7 +415,7 @@ private fun BoxScope.HUD(
         ContextActions.PARTIAL_ARC_PATH -> {
             PartialArcPathContextActions(
                 canvasSize = concretePositions.size,
-                toolAction = toolAction,
+                invokeTool = invokeTool,
             )
         }
         ContextActions.REGION_FILL -> {
@@ -465,7 +464,7 @@ private fun BoxScope.HUD(
     }
     if (hudState.showInfinitePointInput) {
         InfinitePointInput(
-            toolAction = toolAction,
+            invokeTool = invokeTool,
         )
     }
 }
@@ -1271,6 +1270,22 @@ private fun DrawScope.drawRegions(
             style = Fill,
             blendMode = regionsBlendMode,
         )
+    }
+}
+
+private fun DrawScope.drawMeasurers(
+    allObjects: List<*>,
+    measurers: List<Measurer>,
+//    pathCache: PathCache,
+    visibleRect: Rect,
+    pathStroke: DrawStyle,
+) {
+    for (measurer in measurers) {
+        when (measurer) {
+            is Measurer.Angle.By2Circles -> {
+                1
+            }
+        }
     }
 }
 

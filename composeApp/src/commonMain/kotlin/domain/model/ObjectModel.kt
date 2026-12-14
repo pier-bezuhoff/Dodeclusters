@@ -11,6 +11,7 @@ import domain.expressions.Expr
 import domain.expressions.ExprOutput
 import domain.expressions.Expressions
 import domain.update
+import ui.editor.Measurer
 import kotlin.collections.component1
 import kotlin.collections.component2
 
@@ -44,6 +45,10 @@ sealed class ObjectModel<R : Any, D : Any> {
         styling.mapNotNull { (ix, style) ->
             if (style.isPhantom) ix else null
         }.toSet()
+    /** Filled regions delimited by some objects from [displayObjects] */
+    var regions: List<LogicalRegion> = emptyList()
+    // todo: path caching
+    var measurers: List<Measurer> = emptyList()
 
     /** layer order */
     val layering: MutableList<Ix> = mutableListOf()

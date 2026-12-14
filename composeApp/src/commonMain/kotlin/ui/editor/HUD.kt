@@ -76,11 +76,9 @@ import dodeclusters.composeapp.generated.resources.confirm
 import dodeclusters.composeapp.generated.resources.expand
 import dodeclusters.composeapp.generated.resources.label_input_placeholder
 import dodeclusters.composeapp.generated.resources.line_thickness_input_placeholder
-import dodeclusters.composeapp.generated.resources.magnet
 import dodeclusters.composeapp.generated.resources.ok
 import dodeclusters.composeapp.generated.resources.rotate_counterclockwise
 import dodeclusters.composeapp.generated.resources.steps_slider_name
-import dodeclusters.composeapp.generated.resources.tangent_snapping
 import dodeclusters.composeapp.generated.resources.three_dots_in_angle_brackets
 import domain.angleDeg
 import domain.collectWithLifecycle
@@ -170,7 +168,7 @@ fun BoxScope.SelectionContextActions(
     showLabelButton: Boolean,
     labelInputIsActive: Boolean,
     labelProvider: () -> String?,
-    toolAction: (Tool) -> Unit = {},
+    invokeTool: (Tool) -> Unit = {},
     setLabel: (String) -> Unit = {},
     dismissLabelInput: () -> Unit = {},
     onScale: (newScaleSliderPercentage: Float) -> Unit = {},
@@ -196,7 +194,7 @@ fun BoxScope.SelectionContextActions(
         ) {
             SimpleToolButtonWithTooltip(Tool.Expand,
                 contentColor = MaterialTheme.colorScheme.secondary,
-                onClick = toolAction
+                onClick = invokeTool
             )
             ScaleSlider(
                 scaleSliderPercentageProvider = scaleSliderPercentageProvider,
@@ -208,7 +206,7 @@ fun BoxScope.SelectionContextActions(
             )
             SimpleToolButtonWithTooltip(Tool.Shrink,
                 contentColor = MaterialTheme.colorScheme.secondary,
-                onClick = toolAction
+                onClick = invokeTool
             )
         }
         RotationHandle(
@@ -231,12 +229,12 @@ fun BoxScope.SelectionContextActions(
             verticalArrangement = Arrangement.Center,
         ) {
             if (showAdjustExprButton) {
-                SimpleToolButtonWithTooltip(Tool.AdjustExpr, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.AdjustExpr, buttonModifier, onClick = invokeTool)
             }
             SimpleToolButtonWithTooltip(Tool.BorderColor,
                 buttonModifier,
                 contentColor = borderColor,
-                onClick = toolAction
+                onClick = invokeTool
             )
             // MAYBE: fill color here too
             if (showLabelButton) {
@@ -244,7 +242,7 @@ fun BoxScope.SelectionContextActions(
                     labelInputIsActive = labelInputIsActive,
                     labelProvider = labelProvider,
                     buttonModifier = buttonModifier,
-                    toolAction = toolAction,
+                    invokeTool = invokeTool,
                     setLabel = setLabel,
                     dismissLabelInput = dismissLabelInput,
                 )
@@ -257,17 +255,17 @@ fun BoxScope.SelectionContextActions(
                 contentDescription = stringResource(Tool.MarkAsPhantoms.name),
                 enabled = noPhantomsSelected,
                 modifier = buttonModifier,
-                onClick = { toolAction(Tool.MarkAsPhantoms) }
+                onClick = { invokeTool(Tool.MarkAsPhantoms) }
             )
             if (showOrientationToggle) {
-                SimpleToolButtonWithTooltip(Tool.SwapDirection, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.SwapDirection, buttonModifier, onClick = invokeTool)
             }
             if (isLocked) {
-                SimpleToolButtonWithTooltip(Tool.Detach, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.Detach, buttonModifier, onClick = invokeTool)
             }
             // MAYBE: hide these when the point is in motion
-            SimpleToolButtonWithTooltip(Tool.Duplicate, buttonModifier, onClick = toolAction)
-            SimpleToolButtonWithTooltip(Tool.Delete, buttonModifier, onClick = toolAction)
+            SimpleToolButtonWithTooltip(Tool.Duplicate, buttonModifier, onClick = invokeTool)
+            SimpleToolButtonWithTooltip(Tool.Delete, buttonModifier, onClick = invokeTool)
         }
     }
 }
@@ -377,7 +375,7 @@ fun BoxScope.PointContextActions(
     showLabelButton: Boolean,
     labelInputIsActive: Boolean,
     labelProvider: () -> String?,
-    toolAction: (Tool) -> Unit = {},
+    invokeTool: (Tool) -> Unit = {},
     setLabel: (String) -> Unit = {},
     dismissLabelInput: () -> Unit = {},
 ) {
@@ -395,19 +393,19 @@ fun BoxScope.PointContextActions(
         ) {
             val buttonModifier = MaterialTheme.adaptiveSizing.hudButtonModifier
             if (showAdjustExprButton) {
-                SimpleToolButtonWithTooltip(Tool.AdjustExpr, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.AdjustExpr, buttonModifier, onClick = invokeTool)
             }
             SimpleToolButtonWithTooltip(Tool.PointColor,
                 buttonModifier,
                 contentColor = pointColor,
-                onClick = toolAction
+                onClick = invokeTool
             )
             if (showLabelButton) {
                 LabelButton(
                     labelInputIsActive = labelInputIsActive,
                     labelProvider = labelProvider,
                     buttonModifier = buttonModifier,
-                    toolAction = toolAction,
+                    invokeTool = invokeTool,
                     setLabel = setLabel,
                     dismissLabelInput = dismissLabelInput,
                 )
@@ -420,17 +418,17 @@ fun BoxScope.PointContextActions(
                 contentDescription = stringResource(Tool.MarkAsPhantoms.name),
                 enabled = noPhantomsSelected,
                 modifier = buttonModifier,
-                onClick = { toolAction(Tool.MarkAsPhantoms) }
+                onClick = { invokeTool(Tool.MarkAsPhantoms) }
             )
             if (showMovePointToInfinity) {
-                SimpleToolButtonWithTooltip(Tool.MovePointToInfinity, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.MovePointToInfinity, buttonModifier, onClick = invokeTool)
             } else if (showMovePointFromInfinity) {
-                SimpleToolButtonWithTooltip(Tool.MovePointFromInfinity, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.MovePointFromInfinity, buttonModifier, onClick = invokeTool)
             }
             if (isLocked) {
-                SimpleToolButtonWithTooltip(Tool.Detach, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.Detach, buttonModifier, onClick = invokeTool)
             }
-            SimpleToolButtonWithTooltip(Tool.Delete, buttonModifier, onClick = toolAction)
+            SimpleToolButtonWithTooltip(Tool.Delete, buttonModifier, onClick = invokeTool)
         }
     }
 }
@@ -440,7 +438,7 @@ private fun LabelButton(
     labelInputIsActive: Boolean,
     labelProvider: () -> String?,
     buttonModifier: Modifier = Modifier,
-    toolAction: (Tool) -> Unit = {},
+    invokeTool: (Tool) -> Unit = {},
     setLabel: (String) -> Unit = {},
     dismissLabelInput: () -> Unit = {},
 ) {
@@ -465,7 +463,7 @@ private fun LabelButton(
 //                    containerColor =
 //                        if (labelInputIsActive) MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
 //                        else Color.Unspecified,
-            onClick = toolAction
+            onClick = invokeTool
         )
     }
 }
@@ -548,7 +546,7 @@ fun BoxScope.ArcPathContextActions(
     mostCommonFillColor: Color?,
     lineThickness: Float,
     lineThicknessInputIsActive: Boolean,
-    toolAction: (Tool) -> Unit = {},
+    invokeTool: (Tool) -> Unit = {},
     setLineThickness: (Float) -> Unit = {},
     dismissLineThicknessInput: () -> Unit = {},
     // grabbed midpoint <- submode
@@ -573,19 +571,19 @@ fun BoxScope.ArcPathContextActions(
         ) {
             val buttonModifier = MaterialTheme.adaptiveSizing.hudButtonModifier
             if (showAdjustExprButton) {
-                SimpleToolButtonWithTooltip(Tool.AdjustExpr, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.AdjustExpr, buttonModifier, onClick = invokeTool)
             }
             val borderColor = mostCommonBorderColor ?: defaultBorderColor
             SimpleToolButtonWithTooltip(Tool.BorderColor, buttonModifier,
                 contentColor = borderColor,
-                onClick = toolAction
+                onClick = invokeTool
             )
             val fillColor = mostCommonFillColor ?: defaultFillColor
             if (someAreClosed) {
                 SimpleToolButtonWithTooltip(Tool.FillColor,
                     buttonModifier,
                     contentColor = fillColor,
-                    onClick = toolAction
+                    onClick = invokeTool
                 )
             }
             Row(
@@ -606,15 +604,15 @@ fun BoxScope.ArcPathContextActions(
                 }
                 SimpleToolButtonWithTooltip(Tool.SetLineThickness,
                     buttonModifier,
-                    onClick = toolAction,
+                    onClick = invokeTool,
                 )
             }
             // close/cut loop button
             if (isLocked) {
-                SimpleToolButtonWithTooltip(Tool.Detach, buttonModifier, onClick = toolAction)
+                SimpleToolButtonWithTooltip(Tool.Detach, buttonModifier, onClick = invokeTool)
             }
-            SimpleToolButtonWithTooltip(Tool.Duplicate, buttonModifier, onClick = toolAction)
-            SimpleToolButtonWithTooltip(Tool.Delete, buttonModifier, onClick = toolAction)
+            SimpleToolButtonWithTooltip(Tool.Duplicate, buttonModifier, onClick = invokeTool)
+            SimpleToolButtonWithTooltip(Tool.Delete, buttonModifier, onClick = invokeTool)
         }
     }
 }
@@ -1215,14 +1213,14 @@ private fun BoxScope._PartialArcPathContextActions() {
 @Composable
 fun BoxScope.PartialArcPathContextActions(
     canvasSize: Size,
-    toolAction: (Tool) -> Unit = {},
+    invokeTool: (Tool) -> Unit = {},
 ) {
     val (w, h) = canvasSize
     val verticalMargin = with (LocalDensity.current) {
         (h*OnScreenPositions.RELATIVE_VERTICAL_MARGIN).toDp()
     }
     Button(
-        onClick = { toolAction(Tool.CompleteArcPath) },
+        onClick = { invokeTool(Tool.CompleteArcPath) },
         // NOTE: this position is not optimal, especially for desktop
         Modifier
             .align(Alignment.BottomEnd)
@@ -1352,13 +1350,13 @@ private fun RegionManipulationStrategySelectorPreview() {
 
 @Composable
 fun BoxScope.InfinitePointInput(
-    toolAction: (Tool) -> Unit = {},
+    invokeTool: (Tool) -> Unit = {},
 ) {
     SimpleToolButtonWithTooltip(Tool.InfinitePoint,
         positionModifier = Modifier.align(Alignment.CenterEnd),
         // the idea is that it should be colored the same as a normal point
         containerColor = MaterialTheme.extendedColorScheme.defaultFreePointColor,
         contentColor = MaterialTheme.colorScheme.surface,
-        onClick = toolAction,
+        onClick = invokeTool,
     )
 }

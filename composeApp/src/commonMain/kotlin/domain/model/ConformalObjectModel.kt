@@ -23,7 +23,7 @@ import domain.update
 // MAYBE: additionally store GeneralizedCircle representations
 /**
  * Purports to encapsulate & manage all objects ([GCircle]s) and object-related properties.
- * Very mutable, track [invalidationsState]/[positionInvalidations] for changes and use with care.
+ * Very mutable, track [invalidations]/[positionInvalidations] for changes and use with care.
  */
 class ConformalObjectModel : ObjectModel<GCircleOrConcreteArcPath, GCircleOrConcreteArcPath>() {
 

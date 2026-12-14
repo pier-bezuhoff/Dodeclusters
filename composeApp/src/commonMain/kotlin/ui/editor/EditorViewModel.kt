@@ -141,9 +141,8 @@ class EditorViewModel(
     val styling: Map<Ix, Styling> = objectModel.styling
     val phantoms: Set<Ix> get() =
         objectModel.phantoms
-    // MAYBE: encapsulate regions into ObjectModel
-    /** Filled regions delimited by some objects from [objects] */
-    var regions: List<LogicalRegion> by mutableStateOf(listOf())
+    val regions: List<LogicalRegion> get() =
+        objectModel.regions
     var _debugObjects: List<GCircle> by mutableStateOf(emptyList())
 
     var canvasState: CanvasState by mutableStateOf(CanvasState())
@@ -604,7 +603,7 @@ class EditorViewModel(
         resetHistory()
     }
 
-    fun centerizeTo(centerX: Float?, centerY: Float?) {
+    private fun centerizeTo(centerX: Float?, centerY: Float?) {
         translation = -Offset(
             centerX?.let { it - canvasState.canvasHalfWidth } ?: 0f,
             centerY?.let { it - canvasState.canvasHalfHeight } ?: 0f,
@@ -696,7 +695,7 @@ class EditorViewModel(
         }
     }
 
-    fun loadNewConstellation(constellation: Constellation) {
+    private fun loadNewConstellation(constellation: Constellation) {
         val updatedConstellation = constellation.updated()
         resetTransients()
         updateCanvasState { it.copy(
@@ -711,11 +710,11 @@ class EditorViewModel(
     }
 
     private fun loadConstellation(constellation: Constellation) {
-        regions = emptyList() // important, since draws are async (otherwise can crash)
+        objectModel.regions = emptyList() // important, since draws are async (otherwise can crash)
         clearSelection()
         objectModel.loadConstellation(constellation)
         val objectIndices = objects.indices.toSet()
-        regions = constellation.parts.filter { part -> // region validation
+        objectModel.regions = constellation.parts.filter { part -> // region validation
             part.insides.all { it in objectIndices } &&
             part.outsides.all { it in objectIndices }
         }
@@ -750,9 +749,9 @@ class EditorViewModel(
     private fun loadState(state: SaveState) {
         resetTransients()
         clearSelection() // triggers redraw
-        regions = emptyList() // important, since draws are async (otherwise can crash)
+        objectModel.regions = emptyList() // important, since draws are async (otherwise can crash)
         objectModel.loadState(state)
-        regions = state.regions // triggers redraw
+        objectModel.regions = state.regions
         val validSelection = state.selection.copy( // just in case
             gCircles = state.selection.gCircles.filter { it in objects.indices },
             arcPaths = state.selection.arcPaths.filter { it in objects.indices },
@@ -961,7 +960,7 @@ class EditorViewModel(
             )
         }
         val startIndex = regions.size
-        regions += newRegions
+        objectModel.regions = regions + newRegions
         return startIndex until regions.size
     }
 
@@ -1026,7 +1025,7 @@ class EditorViewModel(
         )
         val oldRegions = regions.toList()
         if (everyBound) {
-            regions = emptyList()
+            objectModel.regions = emptyList()
             updateCanvasState { it.copy(
                 chessboardPattern =
                     if (it.chessboardPattern == ChessboardPattern.STARTS_COLORED)
@@ -1034,7 +1033,7 @@ class EditorViewModel(
                     else it.chessboardPattern
             ) }
         } else { // not everything
-            regions = oldRegions
+            objectModel.regions = oldRegions
                 // to avoid stray chessboard selections
                 .filterNot { (ins, _, _) ->
                     ins.isNotEmpty() && ins.minus(indices).isEmpty()
@@ -1293,7 +1292,7 @@ class EditorViewModel(
         bounds: List<Ix>? = null,
     ) {
         val (constraints, fullConstraints) = getRegionSurrounding(absolutePosition, bounds)
-        regions = RegionManipulationStrategy.updateRegionsAfterReselection(
+        objectModel.regions = RegionManipulationStrategy.updateRegionsAfterReselection(
             constraints = constraints,
             fullConstraints = fullConstraints,
             allRegions = regions,
@@ -1543,42 +1542,42 @@ class EditorViewModel(
         ) }
     }
 
-    fun activateDrag() {
+    private fun activateDrag() {
         if (mode is SelectionMode && mode != SelectionMode.Drag) {
             clearSelection()
         }
         mode = SelectionMode.Drag
     }
 
-    fun activateMultiselect() {
+    private fun activateMultiselect() {
         if (mode is SelectionMode) {
             clearSelection()
         }
         mode = SelectionMode.Multiselect
     }
 
-    fun activateRectangularSelect() {
+    private fun activateRectangularSelect() {
         ensureTool(Tool.Multiselect)
         clearSelection()
         submode = Submode.RectangularSelect()
     }
 
-    fun activateFlowSelect() {
+    private fun activateFlowSelect() {
         ensureTool(Tool.Multiselect)
         clearSelection()
         submode = Submode.FlowSelect()
     }
 
-    fun activateRegionFill() {
+    private fun activateRegionFill() {
         mode = Mode.RegionFill
     }
 
-    fun activateFlowFill() {
+    private fun activateFlowFill() {
         ensureTool(Tool.RegionFill)
         submode = Submode.FlowFill()
     }
 
-    fun forceSelectAll() {
+    private fun forceSelectAll() {
         if (mode !is SelectionMode || !canvasState.showCircles) { // more intuitive behavior
             // forces to select all instead of toggling
             clearSelection()
@@ -1587,7 +1586,7 @@ class EditorViewModel(
         toggleSelectAll()
     }
 
-    fun toggleSelectAll() {
+    private fun toggleSelectAll() {
         ensureTool(Tool.Multiselect)
         updateCanvasState { it.copy(
             showCircles = true
@@ -1612,7 +1611,7 @@ class EditorViewModel(
                 )
     }
 
-    fun toggleShowCircles() {
+    private fun toggleShowCircles() {
         updateCanvasState { it.copy(
             showCircles = !it.showCircles
         ) }
@@ -1622,7 +1621,7 @@ class EditorViewModel(
         clearSelection()
     }
 
-    fun togglePhantomObjects() {
+    private fun togglePhantomObjects() {
         updateCanvasState { it.copy(
             showPhantomObjects = !it.showPhantomObjects
         ) }
@@ -1631,7 +1630,7 @@ class EditorViewModel(
         }
     }
 
-    fun toggleStereographicRotationMode() {
+    private fun toggleStereographicRotationMode() {
         if (mode == ViewMode.StereographicRotation) {
             submode = null
             selectTool(Tool.Drag)
@@ -1677,7 +1676,7 @@ class EditorViewModel(
         }
     }
 
-    fun toggleRestrictRegionsToSelection() {
+    private fun toggleRestrictRegionsToSelection() {
         restrictRegionsToSelection = !restrictRegionsToSelection
     }
 
@@ -1754,7 +1753,7 @@ class EditorViewModel(
         recordHistory()
     }
 
-    fun setNewRegionColorToSelectedColorSplash(color: Color) {
+    private fun setNewRegionColorToSelectedColorSplash(color: Color) {
         closeDialog()
         currentColor = color
         selectCategory(Category.Region)
@@ -1787,7 +1786,7 @@ class EditorViewModel(
         updateCanvasState { it.copy(
             chessboardPattern = ChessboardPattern.NONE
         ) }
-        regions = emptyList()
+        objectModel.regions = emptyList()
         recordHistory()
     }
 
@@ -1946,6 +1945,13 @@ class EditorViewModel(
             objectModel.invalidate()
             recordHistory()
         }
+    }
+
+    private fun markAsPhantoms() {
+        if (hudState.noPhantomsSelected)
+            markSelectedObjectsAsPhantoms()
+        else
+            unmarkSelectedObjectsAsPhantoms()
     }
 
     private fun findSiblingsAndParents(ix: Ix): List<Ix> {
@@ -3136,11 +3142,11 @@ class EditorViewModel(
     fun onSnackbarAction(snackbarMessage: SnackbarMessage) {
         when (snackbarMessage) {
             SnackbarMessage.LOCKED_OBJECTS_NOTICE, SnackbarMessage.LOCKED_OBJECT_NOTICE ->
-                toolAction(Tool.Detach)
+                invokeTool(Tool.Detach)
             SnackbarMessage.ACT_ON_SELECTION_PROMPT ->
                 toolManager.setActiveSelectionAsToolArg()
             SnackbarMessage.COMPLETE_ARC_PATH_PROMPT ->
-                toolAction(Tool.CompleteArcPath)
+                invokeTool(Tool.CompleteArcPath)
             SnackbarMessage.ATTACH_POINT_PROMPT ->
                 attachSelectedPoint()
             else -> {}
@@ -3269,7 +3275,7 @@ class EditorViewModel(
             ) }
         }
         setActiveCategory(category, togglePanel = togglePanel)
-        toolAction(tool)
+        invokeTool(tool)
     }
 
     private fun ensureTool(tool: Tool) {
@@ -3299,7 +3305,7 @@ class EditorViewModel(
                 KeyboardAction.MOVE -> selectCategory(Category.Drag)
                 KeyboardAction.SELECT -> selectCategory(Category.Multiselect)
                 KeyboardAction.REGION -> selectCategory(Category.Region)
-                KeyboardAction.PALETTE -> toolAction(Tool.Palette)
+                KeyboardAction.PALETTE -> invokeTool(Tool.Palette)
                 KeyboardAction.TRANSFORM -> selectCategory(Category.Transform)
                 KeyboardAction.CREATE -> selectCategory(Category.Create)
                 KeyboardAction.OPEN -> requestOpenFile()
@@ -3319,6 +3325,8 @@ class EditorViewModel(
         require(argList != null && argList.isFull && argList.isValid && argList.lastArgIsConfirmed) { "Invalid partialArgList in completeToolMode(): $argList" }
         require(toolMode is ToolMode && toolMode.signature == argList.signature) { "Invalid signature in completeToolMode(): $toolMode's ${(toolMode as ToolMode).signature} != ${argList.signature}" }
         when (toolMode) {
+            ToolMode.ANGLE ->
+                toolManager.completeAngle()
             // transform
             ToolMode.CIRCLE_INVERSION ->
                 toolManager.completeCircleInversion()
@@ -3549,9 +3557,11 @@ class EditorViewModel(
         ) }
     }
 
-    /** NOTE: use via selectTool to update toolbarState and reset leftovers */
-    fun toolAction(tool: Tool) {
-//        println("toolAction($tool)")
+    /** Performs [tool]-click action or invocation action
+     *
+     * NOTE: use via selectTool to update toolbarState and reset leftovers */
+    fun invokeTool(tool: Tool) {
+//        println("invokeTool($tool)")
         when (tool) {
             Tool.Undo -> undo()
             Tool.Redo -> redo()
@@ -3583,10 +3593,7 @@ class EditorViewModel(
             Tool.Shrink -> scaleSelection(1/HUD_ZOOM_INCREMENT)
             Tool.Detach -> detachEverySelectedObject()
             Tool.SwapDirection -> swapOrientationsInSelection()
-            Tool.MarkAsPhantoms ->
-                if (hudState.noPhantomsSelected)
-                    markSelectedObjectsAsPhantoms()
-                else unmarkSelectedObjectsAsPhantoms()
+            Tool.MarkAsPhantoms -> markAsPhantoms()
             Tool.Duplicate -> duplicateSelection()
             Tool.BorderColor, Tool.PointColor -> openDialog(DialogType.BORDER_COLOR_PICKER)
             Tool.FillColor -> openDialog(DialogType.FILL_COLOR_PICKER)

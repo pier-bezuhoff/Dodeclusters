@@ -178,6 +178,8 @@ import dodeclusters.composeapp.generated.resources.spinning_sphere
 import dodeclusters.composeapp.generated.resources.spiral
 import dodeclusters.composeapp.generated.resources.stereographic_rotation_description
 import dodeclusters.composeapp.generated.resources.stereographic_rotation_name
+import dodeclusters.composeapp.generated.resources.str_arr
+import dodeclusters.composeapp.generated.resources.stub
 import dodeclusters.composeapp.generated.resources.svg_export_name
 import dodeclusters.composeapp.generated.resources.swap_direction_description
 import dodeclusters.composeapp.generated.resources.swap_direction_name
@@ -385,6 +387,14 @@ sealed class Tool(
         name = Res.string.stereographic_rotation_name,
         description = Res.string.stereographic_rotation_description,
         icon = Res.drawable.spinning_sphere,
+    )
+    data object ConstructAngle : MultiArg(
+        name = Res.string.stub,
+        description = Res.string.stub,
+        argDescriptions = Res.array.str_arr,
+        icon = Res.drawable.shark_fin_striped,
+        signature = Signature.TWO_CIRCLES,
+        nonEqualityConditions = nonEqualityConditionsOf(0 to 1),
     )
     data object ToggleObjects : Switch(
         name = Res.string.toggle_objects_name,
