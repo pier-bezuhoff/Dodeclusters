@@ -353,8 +353,14 @@ data class Circle(
 
     infix fun intersects(circle: Circle): Boolean {
         val d2 = distance2BetweenCenters(circle)
-        return d2 >= (circle.radius - radius).pow2() && d2 <= (radius + circle.radius).pow2()
+        val dr = abs(circle.radius - radius)
+        if (d2 < EPSILON2 && dr < EPSILON)
+            return true
+        return d2 >= dr.pow2() && d2 <= (radius + circle.radius).pow2()
     }
+
+    infix fun nearConincidesWith(circle: Circle): Boolean =
+        distance2BetweenCenters(circle) < EPSILON2 && abs(circle.radius - radius) < EPSILON
 
     // NOTE: checks without epsilon
     override fun getRegionLocation(region: Region): Region.RegionLocation =
@@ -873,7 +879,7 @@ data class Circle(
             val dcx = x2 - x1
             val dcy = y2 - y1
             val d2 = dcx * dcx + dcy * dcy
-            if (d2 <= 0)
+            if (d2 < EPSILON2)
                 return emptyList()
             val d = sqrt(d2) // distance between centers
             val r12 = r1 * r1

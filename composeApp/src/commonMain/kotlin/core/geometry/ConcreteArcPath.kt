@@ -361,7 +361,6 @@ data class ConcreteArcPath(
 
     /** checks whether `this` contour has intersections with [circle]'s contour */
     infix fun intersects(circle: Circle): Boolean {
-        var noIntersection = true
         val (x, y, radius) = circle
         val c = circle.centerPoint
         val r2 = circle.r2
@@ -369,17 +368,20 @@ data class ConcreteArcPath(
             val side1 = c.distance2From(arcStart) >= r2
             val side2 = c.distance2From(arcEnd) >= r2
             if (side1 != side2) {
-                noIntersection = false
-                return@forEachArc
+                return true
             }
             when (val circle = arc.circleOrLine) {
                 is Circle -> {
                     val dcx = circle.x - x
                     val dcy = circle.y - y
                     val d2 = dcx * dcx + dcy * dcy
+                    // circle and arc's circle near coincide
+                    if (d2 < EPSILON2 && abs(circle.radius - radius) < EPSILON) {
+                        return true
+                    }
                     val circlesIntersect =
                         d2 >= (circle.radius - radius).pow2() && d2 <= (radius + circle.radius).pow2()
-                    if (circlesIntersect) { // simply find & test if intersection points lie on the arc
+                    if (circlesIntersect && d2 >= EPSILON2) { // simply find & test if intersection points lie on the arc
                         val r12 = r2
                         val r22 = circle.r2
                         val dr2 = r12 - r22
@@ -399,8 +401,7 @@ data class ConcreteArcPath(
                         if (circle.agreesWithOrientation(arcStart, p, arcEnd) ||
                             circle.agreesWithOrientation(arcStart, q, arcEnd)
                         ) {
-                            noIntersection = false
-                            return@forEachArc
+                            return true
                         }
                     }
                 }
@@ -415,25 +416,22 @@ data class ConcreteArcPath(
                             arcStart.y + t*(arcEnd.y - arcStart.y),
                         )
                         if (d2 <= r2) { // both ends are outside, BUT the segment is closer than radius
-                            noIntersection = false
-                            return@forEachArc
+                            return true
                         }
                     }
                 }
             }
         }
-        return !noIntersection
+        return false
     }
 
     /** checks whether `this` contour has intersections with [line]'s contour */
     infix fun intersects(line: Line): Boolean {
-        var noIntersection = true
         forEachArc { _, arc, arcStart, arcEnd ->
             val sd1 = line.signedDistanceFrom(arcStart)
             val sd2 = line.signedDistanceFrom(arcEnd)
             if (sd1*sd2 < EPSILON) {
-                noIntersection = false
-                return@forEachArc
+                return true
             }
             when (val circle = arc.circleOrLine) {
                 is Circle ->
@@ -446,8 +444,7 @@ data class ConcreteArcPath(
                         val diffSides1P = sd1*sdP <= 0
                         if (diffSides1P) { // then q is on the same side, so no need to check it
                             if (circle.agreesWithOrientation(arcStart, Point(px, py), arcEnd)) {
-                                noIntersection = false
-                                return@forEachArc
+                                return true
                             }
                         } else {
                             val qx = circle.x - circle.radius*line.normalX
@@ -457,20 +454,18 @@ data class ConcreteArcPath(
                             if (diffSides1Q &&
                                 circle.agreesWithOrientation(arcStart, Point(qx, qy), arcEnd)
                             ) {
-                                noIntersection = false
-                                return@forEachArc
+                                return true
                             }
                         }
                     }
                 else -> {}
             }
         }
-        return !noIntersection
+        return false
     }
 
     /** checks whether `this` contour has intersections with [concreteArcPath]'s contour */
     infix fun intersects(concreteArcPath: ConcreteArcPath): Boolean {
-        var noIntersection = true
         forEachArc { _, arc1, start1, end1 ->
             concreteArcPath.forEachArc { _, arc2, start2, end2 ->
                 when (val circle1 = arc1.circleOrLine) {
@@ -484,8 +479,7 @@ data class ConcreteArcPath(
                                     circle1.agreesWithOrientation(start1, q, end1) &&
                                     circle2.agreesWithOrientation(start2, q, end2)
                                 ) {
-                                    noIntersection = false
-                                    return@forEachArc
+                                    return true
                                 }
                             }
                         }
@@ -512,8 +506,7 @@ data class ConcreteArcPath(
                                     circle1.agreesWithOrientation(start1, q, end1) &&
                                     start2.dot(q, end2) in 0.0..l2
                                 ) {
-                                    noIntersection = false
-                                    return@forEachArc
+                                    return true
                                 }
                             }
                         }
@@ -541,8 +534,7 @@ data class ConcreteArcPath(
                                     start1.dot(q, end1) in 0.0..l2 &&
                                     circle2.agreesWithOrientation(start2, q, end2)
                                 ) {
-                                    noIntersection = false
-                                    return@forEachArc
+                                    return true
                                 }
                             }
                         }
@@ -552,18 +544,15 @@ data class ConcreteArcPath(
                             val o3 = start2.cross(end2, start1) > 0
                             val o4 = start2.cross(end2, end1) > 0
                             if (o1 != o2 && o3 != o4) { // each segment must separate ends of the other one
-                                noIntersection = false
-                                return@forEachArc
+                                return true
                             }
                             // ideally we also check collinear stuff
                         }
                     }
                 }
             }
-            if (!noIntersection)
-                return@forEachArc
         }
-        return !noIntersection
+        return false
     }
 
     override fun getRegionLocation(region: Region): Region.RegionLocation =
@@ -700,9 +689,12 @@ private fun intersectCircleWithArc(
             val dcx = circle.x - center.x
             val dcy = circle.y - center.y
             val d2 = dcx * dcx + dcy * dcy
+            if (d2 < EPSILON2)
+                return
             // simply find & test if intersection points lie on the arc
             if (side1 != side2 ||
-                d2 > (circle.radius - radius).pow2() && d2 < (radius + circle.radius).pow2()
+                d2 > (circle.radius - radius).pow2() &&
+                d2 < (radius + circle.radius).pow2()
             ) {
                 val r12 = r2
                 val r22 = circle.r2
