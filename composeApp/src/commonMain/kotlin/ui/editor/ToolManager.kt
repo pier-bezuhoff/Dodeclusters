@@ -592,13 +592,23 @@ class ToolManager(
     fun completePoint() {
         val argList = partialArgList ?: return
         require(argList.args.size == 1)
-        val arg0 = argList.args[0] as Arg.Point
-        if (arg0 is Arg.PointXY) {
-            val newPoint = arg0.toPoint()
-            val ix = viewModel.createNewFreePoint(newPoint)
-            selection = Selection(gCircles = listOf(ix))
-            viewModel.recordHistory()
-        } // it could have already been done from realized PSR.Eq, which results in Arg.Point.Index
+        when (val arg0 = argList.args[0] as Arg.Point) {
+            is Arg.PointXY -> {
+                val newPoint = arg0.toPoint()
+                val ix = viewModel.createNewFreePoint(newPoint)
+                selection = Selection(gCircles = listOf(ix))
+                viewModel.recordHistory()
+            } // it could have already been done from realized PSR.Eq, which results in Arg.Point.Index
+            is Arg.PointIndex -> {
+                val ix = arg0.index
+                objectModel.updateStyle(ix) {
+                    it.copy(isPhantom = false)
+                }
+                selection = Selection(gCircles = listOf(ix))
+                objectModel.invalidate()
+            }
+            Arg.InfinitePoint -> {}
+        }
         partialArgList = argList.copyEmpty()
     }
 
