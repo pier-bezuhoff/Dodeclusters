@@ -60,7 +60,10 @@ sealed interface ArcPath : Expr.Conformal.OneToOne {
 
         init {
             // Vertices - Edges + Faces = 2
-            require(vertices.size - arcs.size + 2 == 2)
+            require(vertices.size - arcs.size + 2 == 2) {
+                "${vertices.size} vertices, ${arcs.size} edges, 2 faces: impossible graph"
+            }
+            // 1 vertex, 1 looping edge is technically ok, but eh :/
         }
     }
 
@@ -75,7 +78,10 @@ sealed interface ArcPath : Expr.Conformal.OneToOne {
 
         init {
             // Vertices - Edges + Faces = 2
-            require(vertices.size - arcs.size + 1 == 2)
+            require(vertices.size - arcs.size + 1 == 2) {
+                "${vertices.size} vertices, ${arcs.size} edges, 1 face: impossible graph"
+            }
+            // 1 vertex, no edges is ok
         }
     }
 }
@@ -296,8 +302,8 @@ fun ArcPath.withoutPointsAt(indices: Set<Ix>): ArcPath? {
                     // start is deleted -> delete arc
                     arcIndex in deletedArcIndices -> null
                     // end is deleted -> if new start exists straighten else delete
-                    (arcIndex + 1).mod(vertices.size) in deletedArcIndices ->
-                        if (remainingArcIndices.findLast { it < arcIndex } != null)
+                    (arcIndex + 1) in deletedArcIndices ->
+                        if (remainingArcIndices.any { it > arcIndex + 1 })
                             ArcPath.Arc.LineSegment
                         else null
                     else -> arc

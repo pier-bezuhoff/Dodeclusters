@@ -1014,7 +1014,7 @@ class EditorViewModel(
         objectModel.removeObjectsAt(deletedIndices)
         // NOTE: changedIndices are ArcPaths with null-ed vertices
         //  it may be sensible to remove those non-existent vertices altogether now
-        // cuz we might've deleted some arc-path vertices
+        //  cuz we might've deleted some arc-path vertices
         objectModel.forceUpdate(changedIndices)
         objectModel.invalidate()
     }
@@ -1058,13 +1058,18 @@ class EditorViewModel(
         }
 
     private fun resetMode() {
-        when (mode) {
-            ToolMode.ARC_PATH ->
-                clearSelection()
-            else -> {}
-        }
-        partialArgList = null
         resetTransients()
+        when (val mode = mode) {
+            ToolMode.ARC_PATH -> {
+                partialArgList = null
+            }
+            is ToolMode -> {
+                partialArgList = PartialArgList(mode.signature, mode.nonEqualityConditions)
+            }
+            else -> {
+                partialArgList = null
+            }
+        }
     }
 
     private fun switchToToolMode(newMode: ToolMode) {
@@ -1547,6 +1552,7 @@ class EditorViewModel(
             clearSelection()
         }
         mode = SelectionMode.Drag
+        partialArgList = null
     }
 
     private fun activateMultiselect() {
@@ -1554,6 +1560,7 @@ class EditorViewModel(
             clearSelection()
         }
         mode = SelectionMode.Multiselect
+        partialArgList = null
     }
 
     private fun activateRectangularSelect() {
@@ -1570,6 +1577,7 @@ class EditorViewModel(
 
     private fun activateRegionFill() {
         mode = Mode.RegionFill
+        partialArgList = null
     }
 
     private fun activateFlowFill() {

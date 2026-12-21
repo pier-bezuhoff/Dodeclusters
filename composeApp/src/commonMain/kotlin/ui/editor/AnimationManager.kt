@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,7 +28,7 @@ class AnimationManager(
 
     context(outerCoroutineScope: CoroutineScope)
     suspend fun animate(
-        animations: MutableMap<ObjectAnimation.ColoredContour, Animatable<Float, AnimationVector1D>>,
+        animations: SnapshotStateMap<ObjectAnimation.ColoredContour, Animatable<Float, AnimationVector1D>>,
         animation: ObjectAnimation,
     ) {
         when (animation) {

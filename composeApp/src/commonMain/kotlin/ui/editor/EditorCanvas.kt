@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -181,7 +182,7 @@ fun BoxScope.EditorCanvas(
     val concretePositions = remember(canvasState.canvasSize, density) {
         ConcreteOnScreenPositions(canvasState.canvasSize.toSize(), density)
     }
-    val animations: MutableMap<ObjectAnimation.ColoredContour, Animatable<Float, AnimationVector1D>> =
+    val animations: SnapshotStateMap<ObjectAnimation.ColoredContour, Animatable<Float, AnimationVector1D>> =
         remember { mutableStateMapOf() }
     val gCircleSelectionIsActive: Boolean = remember(mode, selection) {
         mode is SelectionMode && selection.gCircles.isNotEmpty()

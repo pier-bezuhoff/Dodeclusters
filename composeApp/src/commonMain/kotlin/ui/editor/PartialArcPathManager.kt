@@ -15,6 +15,7 @@ import domain.model.PartialArcPath
 class PartialArcPathManager(
     partialArcPathState: MutableState<PartialArcPath?>,
 ) {
+    // instead of partialArgList we utilize partialArcPath only
     private var partialArcPath: PartialArcPath? by partialArcPathState
 
     context(viewModel: EditorViewModel)

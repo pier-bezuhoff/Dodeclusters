@@ -236,6 +236,7 @@ fun computeTangentialCircle(
     computeCircleByPencilAndPoint(carrier, pointOnCarrier, anotherPoint) as? CircleOrLine
 
 // use ConcreteArcPath.project to compute params
+// NOTE: inf vertices are skipped, so after vert->inf its arcs incidents hop on a new one
 fun computeArcPathIncidence(
     params: ArcPathIncidenceParameters,
     concreteArcPath: ConcreteArcPath,
@@ -248,11 +249,15 @@ fun computeArcPathIncidence(
             circleOrLine.angle2point(angle)
         }
         else -> {
-            val arcStart = concreteArcPath.vertices.getOrNull(params.arcIndex)
+            val vertices = concreteArcPath.vertices
+            if (params.arcIndex >= vertices.lastIndex && !concreteArcPath.isClosed)
+                return null
+            val startIx = params.arcIndex
+            val endIx = (params.arcIndex + 1).mod(vertices.size)
+            val arcStart = vertices.getOrNull(startIx)
                 ?: return null
-            val arcEnd = concreteArcPath.vertices.getOrNull(
-                (params.arcIndex + 1).mod(concreteArcPath.vertices.size)
-            ) ?: return null
+            val arcEnd = vertices.getOrNull(endIx)
+                ?: return null
             Point(
                 x = arcStart.x + params.arcPercentage*(arcEnd.x - arcStart.x),
                 y = arcStart.y + params.arcPercentage*(arcEnd.y - arcStart.y)
