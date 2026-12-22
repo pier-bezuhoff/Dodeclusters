@@ -194,13 +194,6 @@ private fun SettingsScreen(
                         setColorTheme = setColorTheme,
                     )
                     CategoryDivider()
-//                    AutosaveSettings(
-//                        enablePeriodicAutosave = settings.enablePeriodicAutosave,
-//                        autosavePeriodInSeconds = settings.autosavePeriodInSeconds,
-//                        setEnablePeriodicAutosave = setEnablePeriodicAutosave,
-//                        setAutosavePeriodInSeconds = setAutosavePeriodInSeconds,
-//                    )
-//                    CategoryDivider()
                     MotionSettings(
                         inversionOfControl = settings.inversionOfControl,
                         setInversionOfControl = setInversionOfControl,
@@ -225,6 +218,13 @@ private fun SettingsScreen(
                         enableAngleSnapping = settings.enableAngleSnapping,
                         setEnableTangentSnapping = setEnableTangentSnapping,
                         setEnableAngleSnapping = setEnableAngleSnapping,
+                    )
+                    CategoryDivider()
+                    AutosaveSettings(
+                        enablePeriodicAutosave = settings.enablePeriodicAutosave,
+                        autosavePeriodInSeconds = settings.autosavePeriodInSeconds,
+                        setEnablePeriodicAutosave = setEnablePeriodicAutosave,
+                        setAutosavePeriodInSeconds = setAutosavePeriodInSeconds,
                     )
                 }
             }
