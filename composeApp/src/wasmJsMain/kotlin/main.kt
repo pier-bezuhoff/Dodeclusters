@@ -1,8 +1,6 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
@@ -17,7 +15,7 @@ import domain.io.DdcContent
 import domain.io.DdcRepository
 import domain.io.LocalStorageKeys
 import domain.io.SearchParamKeys
-import domain.io.WebDdcSharing
+import domain.io.WasmSharingManager
 import domain.settings.Settings
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
@@ -58,6 +56,13 @@ fun main() {
     val sharePerm: String? = url.searchParams.get(SearchParamKeys.SHARE_PERM)
     val sharedId: String? = url.searchParams.get(SearchParamKeys.SHARED_ID)
     val sampleName: String? = url.searchParams.get(SearchParamKeys.SAMPLE)
+    if (sharePerm != null) { // unused
+        localStorage.setItem(LocalStorageKeys.SHARE_PERMISSION, sharePerm)
+        // clean url too assert dominance or smth
+        val newUrl = URL(window.location.href)
+        newUrl.searchParams.delete(SearchParamKeys.SHARE_PERM)
+        window.history.pushState(null, "", newUrl.href)
+    }
     val lifecycleEvents: MutableSharedFlow<LifecycleEvent> = MutableSharedFlow(replay = 1)
     document.addEventListener("visibilitychange") {
         if (document["hidden"] == true.toJsBoolean()) {
@@ -85,6 +90,9 @@ fun main() {
         coroutineScope.launch(Dispatchers.Main.immediate) {
             WasmPlatform.settingsStore.get()
         }
+    }
+    coroutineScope.launch {
+        WasmSharingManager.initUserIdAndSharingPerms()
     }
     val keyboardActions: MutableSharedFlow<KeyboardAction> = MutableSharedFlow()
     document.addEventListener("keydown") { event: Event ->
@@ -117,7 +125,7 @@ fun main() {
                         getString(Res.string.fetching_shared_progress, sharedId)
                     )
                     emit(inProgressState)
-                    val ddcContentAndOwned = WebDdcSharing.fetchSharedDdc(sharedId).getOrNull()
+                    val ddcContentAndOwned = WasmSharingManager.fetchSharedDdc(sharedId).getOrNull()
                     println("finished fetching shared ddc @$sharedId, owned=${ddcContentAndOwned?.second}")
                     val endState = if (ddcContentAndOwned == null) {
                         LoadingState.Error(Error(
@@ -125,7 +133,7 @@ fun main() {
                         ))
                     } else {
                         val (ddcContent, owned) = ddcContentAndOwned
-                        WebDdcSharing.shared = Pair(sharedId, owned)
+                        WasmSharingManager.shared = Pair(sharedId, owned)
                         LoadingState.Completed(ddcContent)
                     }
                     emit(endState)
@@ -153,45 +161,18 @@ fun main() {
                 }
             }.stateIn(coroutineScope, SharingStarted.Eagerly, null)
         }
-        val ddcFlow: StateFlow<LoadingState<String>?> = sharedDdcFlow.combine(sampleDdcFlow) { sharedDdc, sampleDdc ->
-            sharedDdc ?: sampleDdc
-        }.stateIn(coroutineScope, SharingStarted.WhileSubscribed(5_000), null)
-        // idk if to make it flow
-        val weHaveSharePerm: Boolean by produceState(
-            WebDdcSharing.testSharePermission(),
-            key1 = sharePerm,
-        ) {
-            if (sharePerm != null) { // unused
-                localStorage.setItem(LocalStorageKeys.SHARE_PERMISSION, sharePerm)
-                // clean url too assert dominance or smth
-                val newUrl = URL(window.location.href)
-                newUrl.searchParams.delete(SearchParamKeys.SHARE_PERM)
-                window.history.pushState(null, "", newUrl.href)
-            }
-            val oldUserId = localStorage.getItem(LocalStorageKeys.USER_ID)
-            if (oldUserId == null) {
-                WebDdcSharing.registerUser()
-                    .onSuccess { newUserId ->
-                        localStorage.setItem(LocalStorageKeys.USER_ID, newUserId)
-                        println("acquired share perm for $newUserId")
-                        value = true
-                    }
-                    .onFailure {
-                        println(it.message)
-                    }
-            } else {
-                value = true
-            }
-        }
+        val ddcFlow: StateFlow<LoadingState<String>?> =
+            sharedDdcFlow.combine(sampleDdcFlow) { sharedDdc, sampleDdc ->
+                sharedDdc ?: sampleDdc
+            }.stateIn(coroutineScope, SharingStarted.WhileSubscribed(5_000), null)
         App(
             titleFlow = titleFlow,
             ddcFlow = ddcFlow,
             keyboardActions = keyboardActions,
             lifecycleEvents = lifecycleEvents,
-            ddcSharing = if (weHaveSharePerm) WebDdcSharing else null,
+            sharingManager = WasmSharingManager,
         )
-        LaunchedEffect(titleFlow) {
-            // we set localized title here
+        LaunchedEffect(titleFlow) { // we set localized title here
             val title = getString(Res.string.app_name)
             titleFlow.update { title }
         }

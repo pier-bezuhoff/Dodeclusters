@@ -72,7 +72,7 @@ import domain.filterIndices
 import domain.hug
 import domain.indicesSortedBy
 import domain.io.DdcFormat
-import domain.io.DdcSharing
+import domain.io.SharingManager
 import domain.io.DdcV1
 import domain.io.DdcV2
 import domain.io.DdcV5
@@ -132,7 +132,7 @@ import kotlin.time.Duration.Companion.seconds
 // this class is obviously too big, maybe separate into CanvasViewModel and UiViewModel
 // MAYBE: timed autosave (cron-like), e.g. every 10min
 class EditorViewModel(
-    private val ddcSharing: DdcSharing? = null,
+    private val sharingManager: SharingManager? = null,
 ) : ViewModel() {
     val objectModel: ConformalObjectModel = ConformalObjectModel()
     val objects: List<GCircleOrConcreteArcPath?> = objectModel.displayObjects
@@ -524,7 +524,7 @@ class EditorViewModel(
         content?.let {
             viewModelScope.launch {
                 loadDdc(content, filename)
-                ddcSharing?.clearCurrentDestination()
+                sharingManager?.clearCurrentDestination()
             }
         }
     }
@@ -615,7 +615,7 @@ class EditorViewModel(
 //        getPlatform().saveState(s)
         // BUG: on wasm SaveState encoding breaks (while state.expressions enc doesn't)
         // issue: https://github.com/Kotlin/kotlinx.serialization/issues/3177
-        ddcSharing?.clearCurrentDestination()
+        sharingManager?.clearCurrentDestination()
         closeDialog()
         loadState(
             SaveState(

@@ -4,7 +4,7 @@ import androidx.compose.runtime.remember
 import dodeclusters.composeapp.generated.resources.Res
 import dodeclusters.composeapp.generated.resources.app_name
 import domain.LoadingState
-import domain.io.DdcSharing
+import domain.io.SharingManager
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -24,7 +24,7 @@ import ui.theme.DodeclustersTheme
  * @param[lifecycleEvents] emits SaveUiState events that prompt to autosave the current state,
  * mechanism, analogous to SavedStateHandle;
  * create with `MutableSharedFlow(replay = 1)`
- * @param[ddcSharing] state-backed ddc-sharing implementation, presently only
+ * @param[sharingManager] state-backed ddc-sharing implementation, presently only
  * supplied on Wasm after the request to register current user is answered
  * (null -> smol delay -> real implementation)
  */
@@ -45,7 +45,7 @@ fun App(
         remember {
             MutableSharedFlow(replay = 1)
         },
-    ddcSharing: DdcSharing? = null,
+    sharingManager: SharingManager? = null,
 ) {
     val colorTheme by getPlatform().colorThemeAsState()
     DodeclustersTheme(colorTheme) {
@@ -54,7 +54,7 @@ fun App(
             ddcFlow = ddcFlow,
             keyboardActions = keyboardActions,
             lifecycleEvents = lifecycleEvents,
-            ddcSharing = ddcSharing,
+            sharingManager = sharingManager,
         )
     }
 }

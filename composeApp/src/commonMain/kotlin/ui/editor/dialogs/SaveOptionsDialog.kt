@@ -51,7 +51,7 @@ import dodeclusters.composeapp.generated.resources.share_new_progress
 import domain.LoadingState
 import domain.SharedRequestFlow
 import domain.collectLatestWithLifecycle
-import domain.io.DdcSharing
+import domain.io.SharingManager
 import domain.io.DdcV5
 import domain.io.SaveBitmapAsPngButton
 import domain.io.SaveToolButton
@@ -88,7 +88,7 @@ fun SaveOptionsDialog(
     onSaved: (SaveResult) -> Unit,
     onSuccessfulShare: () -> Unit,
     onSuccessfulShareOverwrite: () -> Unit,
-    ddcSharing: DdcSharing? = null,
+    sharingManager: SharingManager? = null,
     saveConfig: SaveConfig = SaveConfig(),
     yamlSaveRequests: MutableSharedFlow<SaveRequest>,
     svgSaveRequests: MutableSharedFlow<SaveRequest> = remember { SharedRequestFlow() },
@@ -112,7 +112,7 @@ fun SaveOptionsDialog(
     )
     val coroutineScope = rememberCoroutineScope()
     var loadingShared: LoadingState<SharedIdAndOwnedStatus>? by remember { mutableStateOf(
-        ddcSharing?.shared?.let { LoadingState.Completed(it) }
+        sharingManager?.shared?.let { LoadingState.Completed(it) }
     ) }
     // yaml save processor is in EditorScreenRoot
     SaveFileProcessor(
@@ -134,12 +134,12 @@ fun SaveOptionsDialog(
             Box {
                 val buttonModifier = Modifier//.padding(4.dp)
                 val iconModifier = Modifier.padding(end = 12.dp)
-                val shared = ddcSharing?.shared
+                val shared = sharingManager?.shared
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (shared != null) {
-                        val link = remember(shared) { ddcSharing.formatLink(shared.first) }
+                        val link = remember(shared) { sharingManager.formatLink(shared.first) }
                         SharedLink(
                             link = link,
                             coroutineScope = coroutineScope,
@@ -158,7 +158,7 @@ fun SaveOptionsDialog(
                         val rowModifier = Modifier.fillMaxWidth() //.padding(end = 8.dp)
                         val containerColor = MaterialTheme.colorScheme.surface
                         val contentColor = MaterialTheme.colorScheme.onSurface
-                        if (ddcSharing != null) {
+                        if (sharingManager?.sharingIsAllowed == true) {
                             ShareNewButton(
                                 modifier = buttonModifier,
                                 rowModifier = rowModifier,
@@ -166,10 +166,10 @@ fun SaveOptionsDialog(
                                 containerColor = containerColor,
                                 contentColor = contentColor,
                                 coroutineScope = coroutineScope,
-                                shareNew = { ddcSharing.shareNewDdc(saveAsYaml(DdcV5.DEFAULT_NAME)) },
+                                shareNew = { sharingManager.shareNewDdc(saveAsYaml(DdcV5.DEFAULT_NAME)) },
                                 setLoadingShared = { loadingShared = it },
                                 onShared = {
-                                    ddcSharing.shared = it
+                                    sharingManager.shared = it
                                     // we dont close the dialog cuz the user needs to grab the new link
                                     onSuccessfulShare()
                                 },
@@ -183,14 +183,14 @@ fun SaveOptionsDialog(
                                     contentColor = contentColor,
                                     coroutineScope = coroutineScope,
                                     overwriteShared = {
-                                        ddcSharing.overwriteSharedDdc(
+                                        sharingManager.overwriteSharedDdc(
                                             sharedId = shared.first,
                                             content = saveAsYaml(DdcV5.DEFAULT_NAME)
                                         )
                                     },
                                     setLoadingShared = { loadingShared = it },
                                     onShared = {
-                                        ddcSharing.shared = it
+                                        sharingManager.shared = it
                                         onSuccessfulShareOverwrite()
                                         onConfirm()
                                     },

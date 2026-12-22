@@ -92,7 +92,7 @@ import domain.LoadingState
 import domain.ProgressState
 import domain.collectLatestWithLifecycle
 import domain.collectWithLifecycle
-import domain.io.DdcSharing
+import domain.io.SharingManager
 import domain.io.LookupData
 import domain.io.OpenFileProcessor
 import domain.io.SaveData
@@ -159,7 +159,7 @@ import kotlin.time.Duration.Companion.seconds
  * @param[lifecycleEvents] emits SaveUiState events that prompt to autosave the current state,
  * mechanism, analogous to SavedStateHandle;
  * create with `MutableSharedFlow(replay = 1)`
- * @param[ddcSharing] state-backed ddc-sharing implementation, presently only
+ * @param[sharingManager] state-backed ddc-sharing implementation, presently only
  * supplied on Wasm after the request to register current user is answered
  * (null -> smol delay -> real implementation)
  */
@@ -170,11 +170,11 @@ fun EditorScreenRoot(
     ddcFlow: StateFlow<LoadingState<String>?>,
     keyboardActions: SharedFlow<KeyboardAction>?,
     lifecycleEvents: SharedFlow<LifecycleEvent>,
-    ddcSharing: DdcSharing?,
+    sharingManager: SharingManager?,
     // MAYBE: hoist VM before NavDisplay for persistence?
     viewModel: EditorViewModel = viewModel {
         EditorViewModel(
-            ddcSharing = ddcSharing,
+            sharingManager = sharingManager,
         )
     },
 ) {
@@ -366,7 +366,7 @@ fun EditorScreenRoot(
             val customColors = MaterialTheme.customColors
             SaveOptionsDialog(
                 screenshotableCanvasParameters = screenshotableCanvasParameters,
-                ddcSharing = ddcSharing,
+                sharingManager = sharingManager,
                 saveAsYaml = viewModel::saveAsYaml,
                 exportAsSvg = { name ->
                     viewModel.exportAsSvg(name, customColors)

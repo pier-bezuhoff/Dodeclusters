@@ -2,6 +2,7 @@
 
 package domain.io
 
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -64,7 +65,7 @@ private fun nextPk(): ULong {
     return PK_RANDOM.nextULong(10_000_000UL .. 99_999_999UL)
 }
 
-private val PK = "${nextPk()}${nextPk()}${nextPk()}${nextPk()}"
+private val PK: String? = "${nextPk()}${nextPk()}${nextPk()}${nextPk()}"
 
 private const val ENDPOINT =
     "https://script.google.com/macros/s/AKfycbyAm941s7j9eqTUeAwlvUBcPOBHVMNTTr3if6BZsheIl7jzneH0EY-xpvihteNPzcPz/exec"
@@ -77,13 +78,57 @@ private inline fun applyToUrlSearchParams(
     window.history.pushState(null, "", newUrl.href)
 }
 
-object WebDdcSharing : DdcSharing {
+@Stable
+object WasmSharingManager : SharingManager {
+    override var sharingIsAllowed: Boolean by mutableStateOf(false)
+        private set
     override var shared: SharedIdAndOwnedStatus? by mutableStateOf(null)
 
     private val NO_RESPONSE: Result<Nothing> =
         Result.failure(Error("null or unsuccessful response"))
     private val NO_RESPONSE_JSON: Result<Nothing> =
         Result.failure(Error("null response.json()"))
+
+    private fun getUserId(): UserId? =
+        localStorage.getItem(LocalStorageKeys.USER_ID)
+
+    suspend fun initUserIdAndSharingPerms() {
+        val userId = getUserId()
+        if (userId == null) {
+            registerUser()
+                .onSuccess { newUserId ->
+                    localStorage.setItem(LocalStorageKeys.USER_ID, newUserId)
+                    println("acquired share perm for $newUserId")
+                    sharingIsAllowed = true
+//                    && localStorage.getItem(SHARE_PERMISSION_KEY) != null
+                }
+                .onFailure {
+                    println(it.message)
+                }
+        } else {
+            sharingIsAllowed = true
+        }
+    }
+
+    private suspend fun registerUser(): Result<UserId> {
+        try {
+            val dk = generateDk().await().toString()
+            val promise = window.fetch("$ENDPOINT?doko=$dk&register=1")
+            val response: Response = promise.await()
+            if (!response.ok)
+                return NO_RESPONSE
+            val json: JsAny = response.json().await() ?: return NO_RESPONSE_JSON
+            val userId = json.getStringProperty("user")
+            if (userId == null) {
+                println("no .user in ${jsonStringify(json)}")
+                return Result.failure(Error("response.json() has no .user"))
+            }
+            return Result.success(userId)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            return Result.failure(e)
+        }
+    }
 
     override fun formatLink(sharedId: SharedId): String {
         val link = URL(window.location.origin + window.location.pathname)
@@ -101,7 +146,7 @@ object WebDdcSharing : DdcSharing {
     override suspend fun fetchSharedDdc(sharedId: SharedId): Result<DdcContentAndOwnedStatus> {
         try {
             val dk = generateDk().await().toString()
-            val userId = localStorage.getItem(LocalStorageKeys.USER_ID)
+            val userId = getUserId()
             val promise = if (userId != null) {
                 window.fetch("$ENDPOINT?doko=$dk&user_id=$userId&id=$sharedId")
             } else {
@@ -127,35 +172,11 @@ object WebDdcSharing : DdcSharing {
         }
     }
 
-    override suspend fun registerUser(): Result<UserId> {
-        try {
-            val dk = generateDk().await().toString()
-            val promise = window.fetch("$ENDPOINT?doko=$dk&register=1")
-            val response: Response = promise.await()
-            if (!response.ok)
-                return NO_RESPONSE
-            val json: JsAny = response.json().await() ?: return NO_RESPONSE_JSON
-            val userId = json.getStringProperty("user")
-            if (userId == null) {
-                println("no .user in ${jsonStringify(json)}")
-                return Result.failure(Error("response.json() has no .user"))
-            }
-            return Result.success(userId)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            return Result.failure(e)
-        }
-    }
-
-    override fun testSharePermission(): Boolean =
-//        localStorage.getItem(SHARE_PERMISSION_KEY) != null &&
-        localStorage.getItem(LocalStorageKeys.USER_ID) != null
-
     override suspend fun shareNewDdc(content: DdcContent): Result<SharedId> {
         try {
             val dk = generateDk().await().toString()
             val pk = PK //localStorage.getItem(SHARE_PERMISSION_KEY)
-            val userId = localStorage.getItem(LocalStorageKeys.USER_ID)
+            val userId = getUserId()
             if (pk == null || userId == null)
                 return Result.failure(Error("null pk or userId"))
             val url = "$ENDPOINT?doko=$dk&pk=${pk.take(16)}${content.length}${pk.drop(16)}&user_id=$userId"
@@ -184,7 +205,7 @@ object WebDdcSharing : DdcSharing {
         try {
             val dk = generateDk().await().toString()
             val pk = PK //localStorage.getItem(SHARE_PERMISSION_KEY)
-            val userId = localStorage.getItem(LocalStorageKeys.USER_ID)
+            val userId = getUserId()
             if (pk == null || userId == null)
                 return Result.failure(Error("null pk or userId"))
             val url = "$ENDPOINT?doko=$dk&pk=${pk.take(16)}${content.length}${pk.drop(16)}&user_id=$userId&id=$sharedId"

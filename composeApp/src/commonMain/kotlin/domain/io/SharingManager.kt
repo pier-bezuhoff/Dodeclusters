@@ -1,6 +1,6 @@
 package domain.io
 
-import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 
 typealias DdcContent = String
 typealias UserId = String
@@ -9,17 +9,18 @@ typealias OwnedStatus = Boolean
 typealias SharedIdAndOwnedStatus = Pair<SharedId, OwnedStatus>
 typealias DdcContentAndOwnedStatus = Pair<DdcContent, OwnedStatus>
 
-@Immutable
-interface DdcSharing {
+// TODO: ktor-based
+@Stable
+interface SharingManager {
+    val sharingIsAllowed: Boolean
     var shared: SharedIdAndOwnedStatus?
 
     fun formatLink(sharedId: SharedId): String
-    fun testSharePermission(): Boolean
+    /** clears `?shared=...` and `?sample=...` url params */
     fun clearCurrentDestination()
 
     /** @return (ddc content, is shared link owned by the user) */
     suspend fun fetchSharedDdc(sharedId: SharedId): Result<DdcContentAndOwnedStatus>
-    suspend fun registerUser(): Result<UserId>
     suspend fun shareNewDdc(content: DdcContent): Result<SharedId>
     suspend fun overwriteSharedDdc(sharedId: SharedId, content: DdcContent): Result<SharedId>
 }

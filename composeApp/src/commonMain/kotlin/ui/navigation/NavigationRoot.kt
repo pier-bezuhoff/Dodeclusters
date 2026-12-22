@@ -8,7 +8,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import domain.LoadingState
-import domain.io.DdcSharing
+import domain.io.SharingManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +27,7 @@ fun NavigationRoot(
     ddcFlow: StateFlow<LoadingState<String>?>,
     keyboardActions: SharedFlow<KeyboardAction>?,
     lifecycleEvents: SharedFlow<LifecycleEvent>,
-    ddcSharing: DdcSharing?,
+    sharingManager: SharingManager?,
 ) {
     // this way of init preserves my sealed interface type
     val backStack: NavBackStack<Route> = rememberSerializable(serializer = serializer()) {
@@ -50,7 +50,7 @@ fun NavigationRoot(
                     ddcFlow = ddcFlow,
                     keyboardActions = keyboardActions,
                     lifecycleEvents = lifecycleEvents,
-                    ddcSharing = ddcSharing,
+                    sharingManager = sharingManager,
                 )
             }
             entry<Route.Settings> {
