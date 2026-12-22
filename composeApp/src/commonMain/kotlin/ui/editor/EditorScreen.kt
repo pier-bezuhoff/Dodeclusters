@@ -668,6 +668,7 @@ private fun LoadExternalDdcContent(
     viewModel: EditorViewModel,
     ddcContent: LoadingState<String>?,
 ) {
+    // MAYBE: allow cancellation atp
     val restoration by viewModel.restoration.collectAsStateWithLifecycle()
     LaunchedEffect(ddcContent, restoration) {
         when (restoration) {

@@ -3498,7 +3498,6 @@ class EditorViewModel(
     }
 
     fun onSaveFinished(saveResult: SaveResult) {
-        closeDialog()
         when (saveResult) {
             is SaveResult.Success -> {
                 saveConfig = saveResult.asSaveConfig()
@@ -3524,7 +3523,7 @@ class EditorViewModel(
             }
             is SaveResult.Cancelled -> {}
         }
-        queuedAction = null
+        closeDialog()
     }
 
     fun closeDialog() {
