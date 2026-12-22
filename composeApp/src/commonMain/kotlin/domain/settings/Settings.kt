@@ -16,6 +16,8 @@ import ui.theme.DEFAULT_COLOR_THEME
  * @param[savedColors] user-defined & saved in the color picker as part of [ColorPickerParameters]
  * @param[inversionOfControl] Allow moving non-free object IF all of it's lvl 1 parents=dependencies are free by
  * moving all of its parent with it // ggbra-like
+ * @param[listSelectionChoices] When several objects are close enough to the tap position,
+ * show the list of them to choose from
  */
 @Immutable
 @Serializable
@@ -42,6 +44,7 @@ data class Settings(
     val enableCreatingAdditionPointsForCircleByCenterAndRadius: Boolean = false,
     val enableCreatingAdditionPointsForCircleBy3Points: Boolean = true,
     val enableCreatingAdditionPointsForLineBy2Points: Boolean = true,
+    val listSelectionChoices: Boolean = false,
 ) {
     companion object {
         val JSON_FORMAT = Json {
@@ -57,9 +60,6 @@ data class Settings(
         const val ENABLE_POINT_TO_POINT_SNAPPING = false
         const val RESTORE_LAST_STATE_ON_LOAD = true
         const val SHOW_IMAGINARY_CIRCLES = true
-        /** When several objects are close enough to the tap position,
-         * show the list of them to choose from */
-        const val SHOW_SELECTION_CHOICES = true
         /** try aligning PartialArcPath vertices horizontally or
          * vertically to each other */
         const val ENABLE_ARCPATH_VERTEX_ALIGNMENT_SNAPPING = true

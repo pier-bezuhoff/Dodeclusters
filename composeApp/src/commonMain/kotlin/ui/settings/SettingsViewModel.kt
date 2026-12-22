@@ -39,6 +39,7 @@ class SettingsViewModel : ViewModel() {
                 inversionOfControl = defaultSettings.inversionOfControl,
                 enableTangentSnapping = defaultSettings.enableTangentSnapping,
                 enableAngleSnapping = defaultSettings.enableAngleSnapping,
+                listSelectionChoices = defaultSettings.listSelectionChoices
             )
         }
     }

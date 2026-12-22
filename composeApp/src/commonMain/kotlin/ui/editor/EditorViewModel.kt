@@ -2250,7 +2250,7 @@ class EditorViewModel(
     private fun tapDuringDrag(absolutePosition: Offset) {
         // when multiple close candidates, show choice list
         // MAYBE: pass actionLabelTextStyle as an arg
-        if (Settings.SHOW_SELECTION_CHOICES) {
+        if (settings.listSelectionChoices) {
             val selectablePoints = getPreferablyFreePointsAround(absolutePosition)
             var selectableCircles: List<Ix> = emptyList()
             var selectableArcPaths: List<Ix> = emptyList()

@@ -64,8 +64,11 @@ import dodeclusters.composeapp.generated.resources.inversion_of_control_level_1
 import dodeclusters.composeapp.generated.resources.inversion_of_control_level_infinity
 import dodeclusters.composeapp.generated.resources.inversion_of_control_none
 import dodeclusters.composeapp.generated.resources.light
+import dodeclusters.composeapp.generated.resources.list_selection_choices
 import dodeclusters.composeapp.generated.resources.magnet
+import dodeclusters.composeapp.generated.resources.menu
 import dodeclusters.composeapp.generated.resources.motion
+import dodeclusters.composeapp.generated.resources.prompts
 import dodeclusters.composeapp.generated.resources.reset_settings
 import dodeclusters.composeapp.generated.resources.reset_to_defaults
 import dodeclusters.composeapp.generated.resources.save
@@ -142,6 +145,11 @@ fun SettingsScreenRoot(
                 enableCreatingAdditionPointsForLineBy2Points = enable
             ) }
         },
+        setListSelectionChoices = { enable ->
+            viewModel.updateSettings { it.copy(
+                listSelectionChoices = enable
+            ) }
+        }
     )
 }
 
@@ -159,6 +167,7 @@ private fun SettingsScreen(
     setEnableCreatingAdditionPointsForCircleByCenterAndRadius: (Boolean) -> Unit = {},
     setEnableCreatingAdditionPointsForCircleBy3Points: (Boolean) -> Unit = {},
     setEnableCreatingAdditionPointsForLineBy2Points: (Boolean) -> Unit = {},
+    setListSelectionChoices: (Boolean) -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -185,13 +194,13 @@ private fun SettingsScreen(
                         setColorTheme = setColorTheme,
                     )
                     CategoryDivider()
-                    AutosaveSettings(
-                        enablePeriodicAutosave = settings.enablePeriodicAutosave,
-                        autosavePeriodInSeconds = settings.autosavePeriodInSeconds,
-                        setEnablePeriodicAutosave = setEnablePeriodicAutosave,
-                        setAutosavePeriodInSeconds = setAutosavePeriodInSeconds,
-                    )
-                    CategoryDivider()
+//                    AutosaveSettings(
+//                        enablePeriodicAutosave = settings.enablePeriodicAutosave,
+//                        autosavePeriodInSeconds = settings.autosavePeriodInSeconds,
+//                        setEnablePeriodicAutosave = setEnablePeriodicAutosave,
+//                        setAutosavePeriodInSeconds = setAutosavePeriodInSeconds,
+//                    )
+//                    CategoryDivider()
                     MotionSettings(
                         inversionOfControl = settings.inversionOfControl,
                         setInversionOfControl = setInversionOfControl,
@@ -204,6 +213,11 @@ private fun SettingsScreen(
                         setEnableCreatingAdditionPointsForCircleByCenterAndRadius = setEnableCreatingAdditionPointsForCircleByCenterAndRadius,
                         setEnableCreatingAdditionPointsForCircleBy3Points = setEnableCreatingAdditionPointsForCircleBy3Points,
                         setEnableCreatingAdditionPointsForLineBy2Points = setEnableCreatingAdditionPointsForLineBy2Points,
+                    )
+                    CategoryDivider()
+                    PromptSettings(
+                        listSelectionChoices = settings.listSelectionChoices,
+                        setListSelectionChoices = setListSelectionChoices,
                     )
                     CategoryDivider()
                     SnapSettings(
@@ -489,6 +503,18 @@ private fun ColumnScope.AdditionalPointsSettings(
 //        enableCreatingAdditionPointsForLineBy2Points,
 //        setEnableCreatingAdditionPointsForLineBy2Points
 //    )
+}
+
+@Composable
+private fun ColumnScope.PromptSettings(
+    listSelectionChoices: Boolean,
+    setListSelectionChoices: (Boolean) -> Unit,
+) {
+    CategoryTitle(Res.drawable.menu, Res.string.prompts)
+    TextSwitch(
+        Res.string.list_selection_choices,
+        listSelectionChoices, setListSelectionChoices
+    )
 }
 
 @Composable
