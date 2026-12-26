@@ -15,8 +15,6 @@
  * @license BSD-3-Clause (see LICENSE in the root directory of this source tree)
  */
 
-/*! js-yaml 4.1.0 https://github.com/nodeca/js-yaml @license MIT */
-
 /**
  * @copyright (c) 2016, Philipp Thürwächter & Pattrick Hüper
  * @copyright (c) 2007-present, Stephen Colebourne & Michael Nascimento Santos

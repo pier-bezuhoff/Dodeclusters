@@ -1,4 +1,5 @@
 version:0
+plurals|autosave_period|ONE:QXV0b3NhdmUgaW50ZXJ2YWw6IGV2ZXJ5IG1pbnV0ZQ==,OTHER:QXV0b3NhdmUgaW50ZXJ2YWw6IGV2ZXJ5ICUxJGQgbWludXRlcw==
 string-array|add_point_arg_descriptions|QW4gYW5jaG9yIHBvaW50
 string-array|arc_path_arg_descriptions|QW4gYW5jaG9yIHBvaW50
 string-array|bi_inversion_arg_descriptions|VGhlIG9iamVjdCB0byBpbnZlcnQ=,VGhlIGNpcmNsZSBmb3IgdGhlIDFzdCBpbnZlcnNpb24=,VGhlIGNpcmNsZSBmb3IgdGhlIDJuZCBpbnZlcnNpb24=
@@ -35,6 +36,7 @@ string|arc_path_description|Q29uc3RydWN0IGFuIGFyYy1wYXRo
 string|arc_path_name|QXJjLXBhdGg=
 string|arc_path_number_label|QXJjLXBhdGggIyUxJGQ=
 string|attach_point_prompt|QXR0YWNoIHRoaXMgcG9pbnQ/
+string|autosave|QXV0b3NhdmU=
 string|auto|QXV0bw==
 string|bi_inversion_angle_prompt|Um90YXRpb24gYW5nbGUgcGVyIHN0ZXA=
 string|bi_inversion_description|QXBwbHkgY29tcG9zaXRpb24gb2YgMiBpbnZlcnNpb25zIHNldmVyYWwgdGltZXM=
@@ -116,6 +118,7 @@ string|drag_description|RHJhZyAmIGRyb3Agb2JqZWN0cyBvbmUgYnkgb25l
 string|drag_name|RHJhZw==
 string|duplicate_description|RHVwbGljYXRlIHNlbGVjdGVkIG9iamVjdHM=
 string|duplicate_name|RHVwbGljYXRl
+string|enable_periodic_autosave|UGVyaW9kaWMgYXV0b3NhdmU=
 string|expand_description|U2NhbGUgdXAgYnkgMTAl
 string|expand_name|RXhwYW5k
 string|failed_open_notice|RmFpbGVkIHRvIGxvYWQgXiIlMSRzIl4=
@@ -155,6 +158,7 @@ string|line_by_2_points_name|TGluZSBieSAyIHBvaW50cw==
 string|line_number_label|TGluZSAjJTEkZA==
 string|line_thickness_input_placeholder|PGVudGVyIGxpbmUgdGhpY2tuZXNzPg==
 string|link_label|U2hhcmVhYmxlIGxpbms6
+string|list_selection_choices|TGlzdCBhbHRlcm5hdGl2ZSBzZWxlY3Rpb24gY2hvaWNlcyB3aGVuIGFtYmlndW91cw==
 string|loading_sample_error|Tm8gc2FtcGxlICIlMSRzIiBmb3VuZC4=
 string|loading_sample_progress|TG9hZGluZyBzYW1wbGUgY2x1c3RlciAiJTEkcyIuLi4=
 string|locked_object_notice|VGhpcyBvYmplY3QgaXMgXmxvY2tlZF4gKG5vIGRlZ3JlZXMgb2YgZnJlZWRvbSksIF5kZXRhY2heIGl0IGJlZm9yZSBhbHRlcmluZw==
@@ -174,8 +178,8 @@ string|mark_as_phantoms_disabled_description|UmVtb3ZlIHBoYW50b20gbWFya3M6IG1ha2U
 string|mark_as_phantoms_name|UGhhbnRvbSB0b2dnbGU=
 string|menu|TWVudQ==
 string|motion|TW90aW9u
-string|move_point_to_infinity_description|TW92ZSBzZWxlY3RlZCBwb2ludCB0byBpbmZpbml0eQ==
-string|move_point_to_infinity_name|TW92ZSB0byBpbmZpbml0eQ==
+string|move_point_from_infinity_name|UmV0dXJuIGZyb20gaW5maW5pdHk=
+string|move_point_to_infinity_name|U2VuZCB0byBpbmZpbml0eQ==
 string|multi_line|TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQsCiAgICAgICAgY29uc2VjdGV0dXIgYWRpcGlzY2luZyBlbGl0LgogICAgICAgIERvbmVjIGVnZXQgdHVycGlzIGFjIHNlbSB1bHRyaWNpZXMgY29uc2VxdWF0Lg==
 string|multiselect_category_name|TXVsdGlzZWxlY3Q=
 string|multiselect_description|U2VsZWN0ICYgdHJhbnNmb3JtIGdyb3VwcyBvZiBvYmplY3Rz
@@ -183,6 +187,7 @@ string|multiselect_name|TXVsdGlzZWxlY3Q=
 string|n_steps_placeholder|PG51bWJlciBvZiBzdGVwcz4=
 string|n_steps_prompt|TnVtYmVyIG9mIHN0ZXBz
 string|name|TmFtZQ==
+string|new_blank_name|TmV3
 string|new_blank|TmV3IGJsYW5r
 string|ok|T0s=
 string|open_file|T3BlbiBmaWxl
@@ -200,6 +205,7 @@ string|point_color_description|UGljayBwb2ludCBjb2xvcg==
 string|point_number_label|UG9pbnQgIyUxJGQ=
 string|polarity_by_circle_and_line_or_point_description|Q29uc3RydWN0IGEgdGFuZ2VudC9wb2xhciBsaW5lIG9yIHBvbGUgdy5yLnQgYSBjaXJjbGUgZHVhbCB0byBhIHBvaW50IG9yIGxpbmU=
 string|polarity_by_circle_and_line_or_point_name|UG9sYXJpdHkgYnkgY2lyY2xlIGFuZCBwb2ludC9saW5l
+string|prompts|UHJvbXB0cw==
 string|rectangular_select_description|U2VsZWN0IG9iamVjdHMgd2l0aCByZWN0YW5ndWxhciBzZWxlY3Rpb24=
 string|rectangular_select_name|UmVjdGFuZ3VsYXIgc2VsZWN0aW9u
 string|redo|UmVkbw==
