@@ -188,7 +188,7 @@ private fun SettingsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceAround,
                 ) {
-                    // chapters rail to the left?
+                    // chapters rail on the left?
                     DisplaySettings(
                         colorTheme = settings.colorTheme,
                         setColorTheme = setColorTheme,
