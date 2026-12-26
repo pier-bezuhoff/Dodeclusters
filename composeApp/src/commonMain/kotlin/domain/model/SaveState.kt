@@ -439,17 +439,7 @@ data class SaveState(
                 .mapNotNull { (oldIndex, expression) ->
                     reindexing[oldIndex]?.let { newIndex ->
                         if (expression?.expr?.args?.any { it in deleted } == true) {
-                            // FIX: strange unused
-                            when (val arcPath = expression.expr) {
-                                is ArcPath -> {
-                                    newIndex to arcPath.withoutPointsAt(deleted)
-                                        ?.reIndex { reindexing[it]!! }
-                                }
-                                else -> {
-                                    println("W: SaveState.compressFreeIndices deleted some $expression arguments")
-                                    newIndex to null
-                                }
-                            }
+                            // i assume that normally arc-paths won't have stray deleted vertices
                             println("W: SaveState.compressFreeIndices deleted some $expression arguments")
                             newIndex to null
                         } else
