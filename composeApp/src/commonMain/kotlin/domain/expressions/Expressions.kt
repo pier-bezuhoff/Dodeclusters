@@ -94,6 +94,7 @@ sealed class Expressions<EXPR : Expr, EXPR_ONE_TO_ONE : Expr.OneToOne, EXPR_ONE_
             }
     }
 
+    @Suppress("NOTHING_TO_INLINE")
     inline operator fun get(index: Ix): ExprOutput? =
         expressions[index]
 

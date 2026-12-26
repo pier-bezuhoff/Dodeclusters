@@ -17,9 +17,6 @@ import kotlin.math.roundToInt
 
 // we unironically need Prelude for kotlin...
 
-/** 2*[PI], 360°, 1 whole turn */
-const val TAU: Double = 2*PI
-
 const val PI_DIVIDED_BY_180: Double = PI/180.0
 const val I80_DIVIDED_BY_PI: Double = 180.0/PI
 

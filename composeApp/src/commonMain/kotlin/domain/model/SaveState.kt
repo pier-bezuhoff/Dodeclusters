@@ -439,6 +439,7 @@ data class SaveState(
                 .mapNotNull { (oldIndex, expression) ->
                     reindexing[oldIndex]?.let { newIndex ->
                         if (expression?.expr?.args?.any { it in deleted } == true) {
+                            // FIX: strange unused
                             when (val arcPath = expression.expr) {
                                 is ArcPath -> {
                                     newIndex to arcPath.withoutPointsAt(deleted)

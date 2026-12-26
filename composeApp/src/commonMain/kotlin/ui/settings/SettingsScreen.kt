@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -382,7 +383,11 @@ private fun ColumnScope.AutosaveSettings(
     setEnablePeriodicAutosave: (Boolean) -> Unit,
     setAutosavePeriodInSeconds: (Int) -> Unit,
 ) {
-    var autosavePeriod by remember { mutableStateOf(autosavePeriodInSeconds.toFloat()) }
+    val autosavePeriodSliderState = rememberSliderState(
+        autosavePeriodInSeconds.toFloat(),
+        steps = AutosavePeriodSliderDefaults.N_DISCRETIZATION_STEPS - 1,
+        trackRange = AutosavePeriodSliderDefaults.RANGE,
+    )
     CategoryTitle(
         Res.drawable.save,
         Res.string.autosave
@@ -404,16 +409,13 @@ private fun ColumnScope.AutosaveSettings(
         style = MaterialTheme.adaptiveTypography.body,
     )
     Spacer(Modifier.height(4.dp))
-    Slider(
-        value = autosavePeriod,
+    Slider(autosavePeriodSliderState,
         onValueChange = {
-            autosavePeriod = it
+            autosavePeriodSliderState.value = it
             setAutosavePeriodInSeconds(it.roundToInt())
         },
         modifier = Modifier.widthIn(max = 200.dp),
         enabled = enablePeriodicAutosave,
-        valueRange = AutosavePeriodSliderDefaults.RANGE,
-        steps = AutosavePeriodSliderDefaults.N_DISCRETIZATION_STEPS - 1,
         colors = sliderColorsPrimary,
     )
 }

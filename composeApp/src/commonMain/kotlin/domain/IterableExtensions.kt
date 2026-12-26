@@ -44,10 +44,18 @@ fun <T> List<T>.xor(element: T): List<T> =
  * Removes elements at [indices] starting from the highest index.
  * Not atomic, so if 2+ threads are trying to write it's NG
  */
-inline fun <E> MutableList<E>.removeAtIndices(indices: List<Ix>) {
+inline fun <T> MutableList<T>.removeAtIndices(indices: List<Ix>) {
     for (ix in indices.sortedDescending()) {
         removeAt(ix)
     }
+}
+
+inline fun <T, K> MutableList<T>.retainDistinctBy(
+    crossinline selector: (T) -> K,
+) {
+    val newList = this.distinctBy(selector)
+    clear()
+    addAll(newList)
 }
 
 // reference: https://docs.python.org/3/library/itertools.html#itertools.combinations

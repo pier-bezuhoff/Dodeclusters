@@ -9,7 +9,6 @@ import core.geometry.conformal.GeneralizedCircle
 import core.kmath_complex.ComplexField
 import core.kmath_complex.r
 import core.kmath_complex.r2
-import domain.TAU
 import domain.degrees
 import domain.never
 import domain.pow2
@@ -19,6 +18,7 @@ import domain.toComplex
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos

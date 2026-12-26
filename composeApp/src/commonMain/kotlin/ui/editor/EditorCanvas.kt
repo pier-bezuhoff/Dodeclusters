@@ -1925,6 +1925,7 @@ data class ConcreteOnScreenPositions(
     }
 }
 
+@Suppress("NOTHING_TO_INLINE")
 private inline fun Stroke.copy(
     newWidth: Float, // = 0.0f,
 //    miter: Float = DefaultMiter,

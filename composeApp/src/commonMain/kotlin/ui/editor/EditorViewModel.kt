@@ -1343,6 +1343,7 @@ class EditorViewModel(
         return Rect(left, top, right, bottom)
     }
 
+    @Suppress("NOTHING_TO_INLINE")
     inline fun isFree(index: Ix): Boolean =
         expressions[index] == null
 

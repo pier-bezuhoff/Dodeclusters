@@ -227,7 +227,7 @@ private class DduReader(private val reader: () -> Iterable<String>) {
 
     suspend fun read(): Ddu =
         withContext(Dispatchers.Default) {
-            reader().map { line: String ->
+            reader().forEach { line: String ->
                 nOfLine++
                 trimmedLine = line.trim()
                 if (trimmedLine.isNotBlank())

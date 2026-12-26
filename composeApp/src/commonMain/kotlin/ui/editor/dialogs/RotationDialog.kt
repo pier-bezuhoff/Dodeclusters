@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -49,7 +50,10 @@ import ui.FloatTextField
 import ui.IntTextField
 import ui.PreTextFieldLabel
 import ui.TextLabel
+import ui.getValue
+import ui.setValue
 import ui.theme.adaptiveTypography
+import kotlin.math.TAU
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -94,17 +98,27 @@ fun RotationDialog(
     dialogActions: SharedFlow<DialogAction>? = null,
 ) {
     /** per-step angle in degrees */
-    var angle: Float by remember(defaults) { mutableStateOf(defaults.angle) }
-    /** 'n' in <`n/d * `[domain.TAU]> angle representation in radians */
+    val angleState = rememberSliderState(
+        value = defaults.angle,
+        steps = defaults.nAngleDiscretizationSteps - 1,
+        trackRange = defaults.angleRange,
+    )
+    var angle: Float by angleState
+    /** 'n' in <`n/d * `[TAU]> angle representation in radians */
     var angleNumerator: Float by remember(defaults) { mutableStateOf(
         defaults.angle / 360f
     ) }
-    /** 'd' in <`n/d * `[domain.TAU]> angle representation in radians */
+    /** 'd' in <`n/d * `[TAU]> angle representation in radians */
     var angleDenominator: Int by remember(defaults) { mutableStateOf(1) }
-    var nSteps by remember(defaults) { mutableStateOf(defaults.nSteps) }
+    val nStepsState = rememberSliderState(
+        value = defaults.nSteps.toFloat(),
+        steps = defaults.maxNSteps - defaults.minNSteps - 1, // only counts intermediates
+        trackRange = defaults.stepsRange,
+    )
+    var nSteps: Float by nStepsState
 
     fun buildParameters(): RotationParameters =
-        RotationParameters(angle, nSteps)
+        RotationParameters(angle, nSteps.roundToInt())
 
     Dialog(
         onDismissRequest = onCancel,
@@ -171,15 +185,12 @@ fun RotationDialog(
                     )
                     TextLabel(Res.string.angle_fraction_denominator_suffix)
                 }
-                Slider(
-                    value = angle,
+                Slider(angleState,
                     onValueChange = {
-                        angle = it
+                        angleState.value = it
                         angleNumerator = angle * angleDenominator / 360f
                     },
                     modifier = Modifier,
-                    valueRange = defaults.angleRange,
-                    steps = defaults.nAngleDiscretizationSteps - 1,
                 )
                 HorizontalDivider(
                     Modifier.padding(24.dp)
@@ -187,16 +198,13 @@ fun RotationDialog(
                 Row {
                     PreTextFieldLabel(Res.string.n_steps_prompt)
                     IntTextField(
-                        value = nSteps,
-                        onValueChange = { nSteps = it },
+                        value = nSteps.roundToInt(),
+                        onValueChange = { nSteps = it.toFloat() },
                         placeholderStringResource = Res.string.n_steps_placeholder,
                     )
                 }
-                Slider(
-                    value = nSteps.toFloat(),
-                    onValueChange = { nSteps = it.roundToInt() },
-                    valueRange = defaults.stepsRange,
-                    steps = defaults.maxNSteps - defaults.minNSteps - 1, // only counts intermediates
+                Slider(nStepsState,
+                    onValueChange = { nStepsState.value = it },
                 )
                 CancelOkRow(
                     onCancel = onCancel,

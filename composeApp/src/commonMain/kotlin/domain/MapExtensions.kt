@@ -10,7 +10,7 @@ inline fun <K, V> MutableMap<K, V>.update(
     put(key, upd(newValue))
 }
 
-inline fun <K, V : Any> MutableMap<K, V>.setOrRemove(key: K, value: V?) {
+fun <K, V : Any> MutableMap<K, V>.setOrRemove(key: K, value: V?) {
     if (value == null)
         remove(key)
     else

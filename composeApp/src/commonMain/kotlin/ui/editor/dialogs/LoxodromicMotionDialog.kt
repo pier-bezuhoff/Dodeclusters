@@ -8,6 +8,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -45,10 +46,11 @@ import kotlinx.serialization.Transient
 import org.jetbrains.compose.resources.stringResource
 import ui.CancelOkRow
 import ui.DialogTitle
-import ui.DoubleTextField
 import ui.FloatTextField
 import ui.IntTextField
 import ui.PreTextFieldLabel
+import ui.getValue
+import ui.setValue
 import ui.theme.adaptiveSizing
 import ui.theme.adaptiveTypography
 import kotlin.math.abs
@@ -105,18 +107,31 @@ fun LoxodromicMotionDialog(
     dialogActions: SharedFlow<DialogAction>? = null,
 ) {
     // MAYBE: add turn fraction conversion field
-    var angle by remember(defaults) { mutableStateOf(abs(defaults.anglePerStep)) }
+    val angleState = rememberSliderState(
+        value = abs(defaults.anglePerStep),
+        trackRange = defaults.angleRange
+    )
+    var angle by angleState
     // true = CCW
     var angleDirection by remember(defaults) { mutableStateOf(defaults.anglePerStep >= 0.0) }
-    var dilation by remember(defaults) { mutableStateOf(defaults.dilationPerStep) }
-    var nSteps by remember(defaults) { mutableStateOf(defaults.nTotalSteps) }
+    val dilationState = rememberSliderState(
+        value = defaults.dilationPerStep.toFloat(),
+        trackRange = defaults.dilationRange
+    )
+    var dilation by dilationState
+    val nStepsState = rememberSliderState(
+        value = defaults.nTotalSteps.toFloat(),
+        steps = defaults.maxNSteps - defaults.minNSteps - 1, // only counts intermediates
+        trackRange = defaults.stepsRange,
+    )
+    var nSteps by nStepsState
     val compactHeight = MaterialTheme.adaptiveSizing.isCompactVertically
 
     fun buildParameters() =
         LoxodromicMotionParameters.fromDifferential(
-            if (angleDirection) angle else -angle,
-            dilation,
-            nSteps
+            if (angleDirection) angleState.value else -angleState.value,
+            dilation.toDouble(),
+            nSteps.roundToInt(),
         )
 
     Dialog(
@@ -142,34 +157,27 @@ fun LoxodromicMotionDialog(
                         nFractionalDigits = 1,
                     )
                 }
-                Slider(angle, { angle = it },
-                    valueRange = defaults.angleRange
-                )
+                Slider(angleState, { angleState.value = it })
                 RotationDirectionToggle(angleDirection, { angleDirection = it })
                 Row {
                     PreTextFieldLabel(Res.string.loxodromic_motion_hyperbolic_prompt)
-                    DoubleTextField(
+                    FloatTextField(
                         value = dilation,
                         onValueChange = { dilation = it },
                         placeholderStringResource = Res.string.dilation_placeholder,
                         nFractionalDigits = 3,
                     )
                 }
-                Slider(dilation.toFloat(), { dilation = it.toDouble() },
-                    valueRange = defaults.dilationRange
-                )
+                Slider(dilationState, { dilationState.value = it })
                 Row {
                     PreTextFieldLabel(Res.string.n_steps_prompt)
                     IntTextField(
-                        value = nSteps,
-                        onValueChange = { nSteps = it },
+                        value = nSteps.roundToInt(),
+                        onValueChange = { nSteps = it.toFloat() },
                         placeholderStringResource = Res.string.n_steps_placeholder,
                     )
                 }
-                Slider(nSteps.toFloat(), { nSteps = it.roundToInt() },
-                    valueRange = defaults.stepsRange,
-                    steps = defaults.maxNSteps - defaults.minNSteps - 1, // only counts intermediates
-                )
+                Slider(nStepsState, { nStepsState.value = it })
                 CancelOkRow(
                     onCancel = onCancel,
                     onOk = {

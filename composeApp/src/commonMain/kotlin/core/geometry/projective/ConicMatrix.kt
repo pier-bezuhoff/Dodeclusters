@@ -58,9 +58,9 @@ data class ConicMatrix(
 
     private fun inverse() {
         // 1/det times
-        c*f - e*e; d*e - b*f; b*e - c*d
-                 ; a*f - d*d; b*d - a*e
-                            ; a*c - b*b
+//        c*f - e*e; d*e - b*f; b*e - c*d
+//                 ; a*f - d*d; b*d - a*e
+//                            ; a*c - b*b
     }
 
     fun polar(point: PPoint): PLine =

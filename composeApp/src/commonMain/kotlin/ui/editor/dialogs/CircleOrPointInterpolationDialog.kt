@@ -12,6 +12,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -49,6 +50,8 @@ import ui.CancelOkRow
 import ui.DialogTitle
 import ui.IntTextField
 import ui.PreTextFieldLabel
+import ui.getValue
+import ui.setValue
 import ui.theme.adaptiveSizing
 import ui.theme.adaptiveTypography
 import kotlin.math.roundToInt
@@ -84,7 +87,12 @@ fun CircleOrPointInterpolationDialog(
     val start = GeneralizedCircle.fromGCircle(startCircle)
     val end = GeneralizedCircle.fromGCircle(endCircle)
     val coDirected = start.scalarProduct(end) >= 0
-    var nInterjacents by remember(defaults) { mutableStateOf(defaults.nInterjacents) }
+    val nInterjacentsState = rememberSliderState(
+        value = defaults.nInterjacents.toFloat(),
+        steps = defaults.maxCircleCount - defaults.minCircleCount - 1, // only counts intermediates
+        trackRange = defaults.nInterjacentsRange,
+    )
+    var nInterjacents by nInterjacentsState
     val hideInBetweenToggle =
         startCircle is Point ||
         startCircle is Line && endCircle is Line && startCircle.isCollinearTo(endCircle)
@@ -93,7 +101,7 @@ fun CircleOrPointInterpolationDialog(
 
     fun buildParameters(): InterpolationParameters =
         InterpolationParameters(
-            nInterjacents = nInterjacents,
+            nInterjacents = nInterjacents.roundToInt(),
             inBetween = interpolateInBetween,
             complementary = when {
                 hideInBetweenToggle -> false
@@ -124,21 +132,17 @@ fun CircleOrPointInterpolationDialog(
                             Row {
                                 PreTextFieldLabel(Res.string.circle_interpolation_prompt)
                                 IntTextField(
-                                    value = nInterjacents,
-                                    onValueChange = { nInterjacents = it },
+                                    value = nInterjacents.roundToInt(),
+                                    onValueChange = { nInterjacents = it.toFloat() },
                                 )
                             }
-                            Slider(
-                                value = nInterjacents.toFloat(),
-                                onValueChange = { nInterjacents = it.roundToInt() },
-                                valueRange = defaults.nInterjacentsRange,
-                                steps = defaults.maxCircleCount - defaults.minCircleCount - 1, // only counts intermediates
+                            Slider(nInterjacentsState,
+                                onValueChange = { nInterjacentsState.value = it },
                                 modifier = Modifier.padding(
                                     top = 16.dp,
                                     start = 16.dp,
                                     end = 16.dp
-                                )
-                                ,
+                                ),
                             )
                         }
                         if (!hideInBetweenToggle) {
@@ -163,15 +167,12 @@ fun CircleOrPointInterpolationDialog(
                     Row {
                         PreTextFieldLabel(Res.string.circle_interpolation_prompt)
                         IntTextField(
-                            value = nInterjacents,
-                            onValueChange = { nInterjacents = it },
+                            value = nInterjacents.roundToInt(),
+                            onValueChange = { nInterjacents = it.toFloat() },
                         )
                     }
-                    Slider(
-                        value = nInterjacents.toFloat(),
-                        onValueChange = { nInterjacents = it.roundToInt() },
-                        valueRange = defaults.nInterjacentsRange,
-                        steps = defaults.maxCircleCount - defaults.minCircleCount - 1, // only counts intermediates
+                    Slider(nInterjacentsState,
+                        onValueChange = { nInterjacentsState.value = it },
                         modifier = Modifier.padding(16.dp),
                     )
                     if (!hideInBetweenToggle) {

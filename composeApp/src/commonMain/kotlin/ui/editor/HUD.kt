@@ -648,7 +648,11 @@ private fun BoxScope.LineThicknessInputPopup(
     setLineThickness: (Float) -> Unit,
     dismiss: () -> Unit,
 ) {
-    var thickness by remember { mutableStateOf(previousLineThickness) }
+    val thicknessSliderState = rememberSliderState(
+        previousLineThickness,
+        steps = LineThicknessSliderDefaults.N_DISCRETIZATION_STEPS - 1,
+        trackRange = LineThicknessSliderDefaults.RANGE,
+    )
     // separate var so that tf doesnt re-format user input
     var textFieldThickness by remember { mutableStateOf(previousLineThickness) }
     Popup(
@@ -680,22 +684,19 @@ private fun BoxScope.LineThicknessInputPopup(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Slider(
-                    value = thickness,
+                Slider(thicknessSliderState,
                     onValueChange = {
-                        thickness = it
+                        thicknessSliderState.value = it
                         textFieldThickness = it
                         setLineThickness(it)
                     },
                     modifier = Modifier.widthIn(max = 300.dp),
-                    valueRange = LineThicknessSliderDefaults.RANGE,
-                    steps = LineThicknessSliderDefaults.N_DISCRETIZATION_STEPS - 1,
                     colors = sliderColorsSecondary,
                 )
                 FloatTextField(
                     value = textFieldThickness,
                     onValueChange = {
-                        thickness = it
+                        thicknessSliderState.value = it
                         setLineThickness(it)
                     },
                     validateValue = { it >= 0f },

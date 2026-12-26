@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDefaults
@@ -46,6 +47,8 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,6 +91,7 @@ import org.jetbrains.compose.resources.stringResource
 import ui.theme.adaptiveTypography
 import ui.tools.ITool
 import ui.tools.Tool
+import kotlin.reflect.KProperty
 
 @Composable
 fun SimpleButton(
@@ -882,4 +886,19 @@ fun SnackbarWithHighlightMarkdown(
             )
         },
     )
+}
+
+@Suppress("NOTHING_TO_INLINE")
+inline operator fun SliderState.getValue(
+    thisObj: Any?,
+    property: KProperty<*>,
+): Float = value
+
+@Suppress("NOTHING_TO_INLINE")
+inline operator fun SliderState.setValue(
+    thisObj: Any?,
+    property: KProperty<*>,
+    value: Float,
+) {
+    this.value = value
 }

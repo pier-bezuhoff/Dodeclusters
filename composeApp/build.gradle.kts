@@ -109,7 +109,7 @@ kotlin {
         wasmJsMain.dependencies {
             implementation(libs.kstore.storage)
             implementation(libs.compose.navigation3.browser)
-            implementation(npm("js-yaml", "4.1.0"))
+            npm("js-yaml", "4.1.0")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

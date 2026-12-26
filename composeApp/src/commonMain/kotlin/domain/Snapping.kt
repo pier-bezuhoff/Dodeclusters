@@ -101,7 +101,7 @@ sealed interface CircleSnapResult {
         val tangent2Index: Ix,
     ) : CircleSnapResult {
         init {
-            tangent1Index != tangent2Index
+            require(tangent1Index != tangent2Index) { "Tangent-ed indices must be different" }
         }
     }
 }

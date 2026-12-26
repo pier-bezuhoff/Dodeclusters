@@ -37,6 +37,7 @@ import domain.model.LogicalRegion
 import domain.model.PartialArgList
 import domain.model.Selection
 import domain.never
+import domain.retainDistinctBy
 import domain.transpose
 import domain.updated
 import ui.editor.EditorViewModel.Companion.upscale
@@ -689,8 +690,8 @@ class ExprAdjustmentManager(
                             backward.add(ix to e0)
                         }
                     }
-                    forward.distinctBy { (_, e0) -> e0.outputIndex }
-                    backward.distinctBy { (_, e0) -> e0.outputIndex }
+                    forward.retainDistinctBy { (_, e0) -> e0.outputIndex }
+                    backward.retainDistinctBy { (_, e0) -> e0.outputIndex }
                     forward.sortBy { (_, e0) -> e0.outputIndex }
                     backward.sortBy { (_, e0) -> e0.outputIndex }
                     val forwardTrajectory = forward.map { (ix, _) -> ix }
