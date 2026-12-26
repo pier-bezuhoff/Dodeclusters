@@ -80,6 +80,7 @@ class MotionManager(
                 objectModel.changeExpr(motion.pointIndex, motion.targetExpr)
             }
         }
+        @Suppress("USELESS_IS_CHECK")
         when (motion) {
             is Motion.Point ->
                 moving -= motion.pointIndex

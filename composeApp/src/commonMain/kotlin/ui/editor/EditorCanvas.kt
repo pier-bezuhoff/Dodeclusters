@@ -1514,6 +1514,7 @@ private inline fun DrawScope.drawHandles(
                 }
             }
             HandleConfig.SEVERAL_OBJECTS -> {
+                @Suppress("UNNECESSARY_SAFE_CALL")
                 val noHandles =
                     submodeRectangularSelect?.corner1 != null &&
                     submodeRectangularSelect?.corner2 != null

@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.draggable2D
 import androidx.compose.foundation.gestures.rememberDraggable2DState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -64,6 +65,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -336,9 +338,14 @@ private fun ScaleSlider(
     val sliderValue = scaleSliderPercentageProvider()
     val sliderState = rememberSliderState(
         value = scaleSliderPercentageProvider(),
-        steps = 0,
         trackRange = 0f .. 1f,
     )
+    val colors = sliderColorsSecondary.copy(
+        activeTrackColor = MaterialTheme.colorScheme.secondary.copy(
+            alpha = 0.7f
+        )
+    )
+    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     VerticalSlider(
         sliderState,
         onValueChange = {
@@ -346,10 +353,24 @@ private fun ScaleSlider(
             onScale(it)
         },
         modifier = Modifier.height(height),
-//        trackModifier = Modifier.height(8.dp), // height is transposed into width
-//        thumbModifier = Modifier.height(24.dp),
         onValueChangeFinished = onScaleFinished,
-        colors = sliderColorsSecondary,
+        colors = colors,
+        interactionSource = interactionSource,
+        thumb = { _ ->
+            SliderDefaults.Thumb(
+                interactionSource = interactionSource,
+                isVertical = true,
+                colors = colors,
+                thumbSize = DpSize(30.dp, 4.dp),
+            )
+        },
+        // cannot change track width easily anymore.. sad
+//        track = { sliderState ->
+//            SliderDefaults.Track(
+//                colors = colors,
+//                sliderState = sliderState,
+//            )
+//        },
     )
     LaunchedEffect(sliderValue) {
         if (!sliderState.isDragging && sliderState.value != sliderValue) {

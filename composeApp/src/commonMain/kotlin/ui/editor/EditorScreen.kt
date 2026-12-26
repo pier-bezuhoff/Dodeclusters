@@ -112,6 +112,7 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import ui.CustomModalNavigationDrawer
 import ui.DisableableButton
 import ui.LifecycleEvent
@@ -790,9 +791,12 @@ private fun ReplaceBackgroundDependingOnTheme(
     }
 }
 
+// NOTE: can use preloadImageVector on wasm now instead,
+//  but it's effectively the same
 /** Loads all tool icons and caches them.
  * Otherwise icons only start being loaded when the corresponding
- * category panel is open (in browser), which is noticeable & jarring */
+ * category panel is open (in browser), which is noticeable & jarring
+ */
 @Composable
 private fun PreloadIcons() {
     val categoryList = listOf(
