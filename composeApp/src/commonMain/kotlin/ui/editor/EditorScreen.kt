@@ -803,45 +803,46 @@ private fun PreloadIcons() {
         Category.Transform,
         Category.Create,
     )
-    val toolList = categoryList
-        .flatMap { it.tools }
-        .plus(
-            listOf(
-                Tool.CollapseHorizontalPanel,
-                Tool.CollapseVerticalPanel,
-                Tool.Expand, Tool.Shrink,
-                Tool.BorderColor,
-                Tool.MarkAsPhantoms,
-                Tool.SwapDirection,
-                Tool.Detach,
-                Tool.Duplicate,
-                Tool.Delete,
-                Tool.DetailedAdjustment,
-                Tool.InBetween,
-                Tool.ReverseDirection,
-                Tool.PngExport,
-                Tool.SvgExport,
-                Tool.InfinitePoint,
-            )
-        )
-    for (tool in toolList) {
-        painterResource(tool.icon)
-        if (tool is ITool.BinaryToggle) {
-            tool.disabledIcon?.let {
-                painterResource(it)
-            }
-        }
+    val toolList = remember {
+        categoryList
+            .asSequence()
+            .flatMap { it.tools }
+            .plus(Category.topbarTools)
+            .plus(Category.contextTools)
+            .plus(
+                listOf(
+                    Tool.CollapseHorizontalPanel,
+                    Tool.CollapseVerticalPanel,
+                )
+            ).toSet()
     }
-    for (resource in listOf(
-        Tool.FillChessboardPattern.alternativeIcon,
-        // from dialogs
-        Res.drawable.confirm, Res.drawable.cancel,
-        Res.drawable.add_circle, // color-picker:save=add
-        // from canvas HUD
-        Res.drawable.rotate_counterclockwise,
-        Res.drawable.three_dots_in_angle_brackets,
-    )) {
-        painterResource(resource)
+    val icons = remember {
+        categoryList
+            .asSequence()
+            .mapNotNull { it.icon }
+            .plus(
+                toolList.map { it.icon }
+            ).plus(
+                toolList.mapNotNull {
+                    (it as? ITool.BinaryToggle)?.disabledIcon
+                }
+            ).plus(
+                toolList.mapNotNull {
+                    (it as? ITool.TernaryToggle)?.alternativeIcon
+                }
+            ).plus(
+                listOf(
+                    // from dialogs
+                    Res.drawable.confirm, Res.drawable.cancel,
+                    Res.drawable.add_circle, // color-picker:save=add
+                    // from canvas HUD
+                    Res.drawable.rotate_counterclockwise,
+                    Res.drawable.three_dots_in_angle_brackets,
+                )
+            )
+    }
+    for (icon in icons) {
+        painterResource(icon)
     }
 }
 

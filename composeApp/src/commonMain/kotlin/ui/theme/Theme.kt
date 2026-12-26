@@ -73,9 +73,7 @@ fun DodeclustersTheme(
     val extendedScheme =
         if (isLight) DodeclustersColors.extendedLightScheme
         else DodeclustersColors.extendedDarkScheme
-    val windowSizeClass =
-//        currentWindowAdaptiveInfo().windowSizeClass
-        currentWindowAdaptiveInfoV2().windowSizeClass
+    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val adaptiveSizing = AdaptiveSizing(windowSizeClass)
     val isCompact = adaptiveSizing.isCompact
     val adaptiveTypography = AdaptiveTypography(

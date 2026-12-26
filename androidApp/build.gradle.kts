@@ -14,7 +14,12 @@ kotlin {
 
 android {
     namespace = "com.pierbezuhoff.dodeclusters"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+//    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig {
         applicationId = "com.pierbezuhoff.dodeclusters"
         minSdk = libs.versions.android.minSdk.get().toInt()

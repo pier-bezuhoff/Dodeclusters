@@ -35,11 +35,13 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalSlider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,7 +98,6 @@ import ui.SimpleFilledButton
 import ui.SimpleToolButtonWithTooltip
 import ui.StringTextFieldWithConfirmOnEnter
 import ui.TwoIconButtonWithTooltip
-import ui.VerticalSlider
 import ui.WithTooltip
 import ui.editor.dialogs.DefaultBiInversionParameters
 import ui.editor.dialogs.DefaultInterpolationParameters
@@ -332,15 +333,30 @@ private fun ScaleSlider(
     onScale: (newScaleSliderPercentage: Float) -> Unit,
     onScaleFinished: () -> Unit,
 ) {
-    VerticalSlider(
+    val sliderValue = scaleSliderPercentageProvider()
+    val sliderState = rememberSliderState(
         value = scaleSliderPercentageProvider(),
-        onValueChange = onScale,
+        steps = 0,
+        trackRange = 0f .. 1f,
+    )
+    VerticalSlider(
+        sliderState,
+        onValueChange = {
+            sliderState.value = it
+            onScale(it)
+        },
         modifier = Modifier.height(height),
-        trackModifier = Modifier.height(8.dp), // height is transposed into width
-        thumbModifier = Modifier.height(24.dp),
+//        trackModifier = Modifier.height(8.dp), // height is transposed into width
+//        thumbModifier = Modifier.height(24.dp),
         onValueChangeFinished = onScaleFinished,
         colors = sliderColorsSecondary,
     )
+    LaunchedEffect(sliderValue) {
+        if (!sliderState.isDragging && sliderState.value != sliderValue) {
+            sliderState.value = sliderValue
+        }
+    }
+
 }
 
 @Preview
@@ -728,11 +744,11 @@ fun InterpolationInterface(
 ) {
     val minCount = defaults.minCircleCount
     val maxCount = defaults.maxCircleCount
-    val sliderState = remember { SliderState(
+    val sliderState = rememberSliderState(
         value = defaults.nInterjacents.toFloat(),
         steps = maxCount - minCount - 1, // only counts intermediates
-        valueRange = defaults.nInterjacentsRange
-    ) }
+        trackRange = defaults.nInterjacentsRange
+    )
     var interpolateInBetween by remember { mutableStateOf(defaults.inBetween) }
     val buttonShape = CircleShape
     val buttonBackground = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
@@ -775,7 +791,8 @@ fun InterpolationInterface(
             )
             Slider(
                 sliderState,
-                horizontalSliderModifier.width(horizontalSliderWidth),
+                onValueChange = { sliderState.value = it },
+                modifier = horizontalSliderModifier.width(horizontalSliderWidth),
                 colors = sliderColorsSecondary,
             )
             SimpleFilledButton(
@@ -835,16 +852,16 @@ fun RotationInterface(
     confirmParameters: () -> Unit = {},
 ) {
     var rotateClockwise by remember { mutableStateOf(false) }
-    val angleSliderState = remember { SliderState(
+    val angleSliderState = rememberSliderState(
         value = defaults.angle,
         steps = defaults.nAngleDiscretizationSteps - 1,
-        valueRange = defaults.angleRange,
-    ) }
-    val stepsSliderState = remember { SliderState(
+        trackRange = defaults.angleRange,
+    )
+    val stepsSliderState = rememberSliderState(
         value = defaults.nSteps.toFloat(),
         steps = defaults.maxNSteps - defaults.minNSteps - 1, // only counts intermediates
-        valueRange = defaults.stepsRange
-    ) }
+        trackRange = defaults.stepsRange
+    )
     val buttonShape = CircleShape
     val buttonBackground = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
     with (concretePositions) {
@@ -858,7 +875,8 @@ fun RotationInterface(
             )
             VerticalSlider(
                 angleSliderState,
-                verticalSliderModifier.height(verticalSliderHeight),
+                onValueChange = { angleSliderState.value = it },
+                modifier = verticalSliderModifier.height(verticalSliderHeight),
                 colors = sliderColorsSecondary,
             )
             ReverseDirectionToggle(
@@ -881,7 +899,8 @@ fun RotationInterface(
             )
             Slider(
                 stepsSliderState,
-                horizontalSliderModifier.width(horizontalSliderWidth),
+                onValueChange = { stepsSliderState.value = it },
+                modifier = horizontalSliderModifier.width(horizontalSliderWidth),
                 colors = sliderColorsSecondary,
             )
             SimpleFilledButton(
@@ -941,15 +960,15 @@ fun BiInversionInterface(
     val k1 = remember { 1.0 / sinh(k2 / 2.0) }
     val minVisibleSpeedValue = remember { (asinh(defaults.minSpeed/k1)/k2).toFloat() }
     val maxVisibleSpeedValue = remember { (asinh(defaults.maxSpeed/k1)/k2).toFloat() }
-    val speedSliderState = remember { SliderState(
+    val speedSliderState = rememberSliderState(
         value = (asinh(abs(defaults.speed)/k1)/k2).toFloat(),
-        valueRange = minVisibleSpeedValue .. maxVisibleSpeedValue
-    ) }
-    val stepsSliderState = remember { SliderState(
+        trackRange = minVisibleSpeedValue .. maxVisibleSpeedValue
+    )
+    val stepsSliderState = rememberSliderState(
         value = defaults.nSteps.toFloat(),
         steps = defaults.maxNSteps - defaults.minNSteps - 1, // only counts intermediates
-        valueRange = defaults.stepsRange
-    ) }
+        trackRange = defaults.stepsRange
+    )
     val buttonShape = CircleShape
     val buttonBackground = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
     with (concretePositions) {
@@ -964,7 +983,8 @@ fun BiInversionInterface(
             )
             VerticalSlider(
                 speedSliderState,
-                verticalSliderModifier
+                onValueChange = { speedSliderState.value = it },
+                modifier = verticalSliderModifier
                     .height(verticalSliderHeight)
                 ,
                 colors = sliderColorsSecondary,
@@ -989,7 +1009,8 @@ fun BiInversionInterface(
             )
             Slider(
                 stepsSliderState,
-                horizontalSliderModifier.width(horizontalSliderWidth),
+                onValueChange = { stepsSliderState.value = it },
+                modifier = horizontalSliderModifier.width(horizontalSliderWidth),
                 colors = sliderColorsSecondary,
             )
             SimpleFilledButton(
@@ -1041,19 +1062,19 @@ fun LoxodromicMotionInterface(
     var reverseDirection by remember { mutableStateOf(false) }
     // we maintain state here cuz VM.defaults isn't state...
     var bidirectional by remember { mutableStateOf(defaults.bidirectional) }
-    val angleSliderState = remember { SliderState(
+    val angleSliderState = rememberSliderState(
         value = defaults.anglePerStep,
-        valueRange = defaults.angleRange,
-    ) }
-    val dilationSliderState = remember { SliderState(
+        trackRange = defaults.angleRange,
+    )
+    val dilationSliderState = rememberSliderState(
         value = defaults.dilationPerStep.toFloat(),
-        valueRange = defaults.dilationRange,
-    ) }
-    val stepsSliderState = remember { SliderState(
+        trackRange = defaults.dilationRange,
+    )
+    val stepsSliderState = rememberSliderState(
         value = defaults.nTotalSteps.toFloat(),
         steps = defaults.maxNSteps - defaults.minNSteps - 1, // only counts intermediates
-        valueRange = defaults.stepsRange,
-    ) }
+        trackRange = defaults.stepsRange,
+    )
     val buttonShape = CircleShape
     val buttonBackground = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
     with (concretePositions) {
@@ -1068,7 +1089,8 @@ fun LoxodromicMotionInterface(
             )
             VerticalSlider(
                 dilationSliderState,
-                verticalSlider2Modifier
+                onValueChange = { dilationSliderState.value = it },
+                modifier = verticalSlider2Modifier
                     .height(verticalSliderHeight)
                 ,
                 colors = sliderColorsSecondary,
@@ -1081,7 +1103,8 @@ fun LoxodromicMotionInterface(
             )
             VerticalSlider(
                 angleSliderState,
-                verticalSliderModifier
+                onValueChange = { angleSliderState.value = it },
+                modifier = verticalSliderModifier
                     .height(verticalSliderHeight)
                 ,
                 colors = sliderColorsSecondary,
@@ -1128,7 +1151,8 @@ fun LoxodromicMotionInterface(
             )
             Slider(
                 stepsSliderState,
-                horizontalSliderModifier
+                onValueChange = { stepsSliderState.value = it },
+                modifier = horizontalSliderModifier
                     .width(horizontalSliderWidth)
                 ,
                 colors = sliderColorsSecondary

@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.preloadImageVector
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 import org.w3c.dom.get
@@ -165,6 +166,7 @@ fun main() {
             sharedDdcFlow.combine(sampleDdcFlow) { sharedDdc, sampleDdc ->
                 sharedDdc ?: sampleDdc
             }.stateIn(coroutineScope, SharingStarted.WhileSubscribed(5_000), null)
+//        preloadImageVector()
         App(
             titleFlow = titleFlow,
             ddcFlow = ddcFlow,

@@ -13,9 +13,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
@@ -68,16 +68,16 @@ fun CircleExtrapolationDialog(
     val maxCount = defaults.maxCircleCount
 //    val start = GeneralizedCircle.fromGCircle(startCircle)
 //    val end = GeneralizedCircle.fromGCircle(endCircle)
-    val leftSliderState = remember { SliderState(
+    val leftSliderState = rememberSliderState(
         value = defaults.nLeft.toFloat(),
         steps = maxCount - minCount - 1, // only counts intermediates
-        valueRange = minCount.toFloat()..maxCount.toFloat()
-    ) }
-    val rightSliderState = remember { SliderState(
+        trackRange = minCount.toFloat()..maxCount.toFloat()
+    )
+    val rightSliderState = rememberSliderState(
         value = defaults.nRight.toFloat(),
         steps = maxCount - minCount - 1,
-        valueRange = minCount.toFloat()..maxCount.toFloat()
-    ) }
+        trackRange = minCount.toFloat()..maxCount.toFloat()
+    )
     val isCompactVertically = MaterialTheme.adaptiveSizing.isCompactVertically
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -119,11 +119,11 @@ private fun CircleExtrapolationHorizontalCompact(
         ) {
             Column(Modifier.fillMaxWidth(0.5f)) {
                 LeftSliderText(leftSliderState)
-                Slider(leftSliderState)
+                Slider(leftSliderState, onValueChange = { leftSliderState.value = it })
             }
             Column {
                 RightSliderText(rightSliderState)
-                Slider(rightSliderState)
+                Slider(rightSliderState, onValueChange = { rightSliderState.value = it })
             }
         }
         CancelOkRow(
@@ -155,9 +155,9 @@ private fun CircleExtrapolationHorizontal(
     ) {
         Title(modifier = Modifier.align(Alignment.CenterHorizontally))
         LeftSliderText(leftSliderState)
-        Slider(leftSliderState)
+        Slider(leftSliderState, onValueChange = { leftSliderState.value = it })
         RightSliderText(rightSliderState)
-        Slider(rightSliderState)
+        Slider(rightSliderState, onValueChange = { rightSliderState.value = it })
         CancelOkRow(
             onCancel = onDismissRequest,
             onOk = {
@@ -187,9 +187,9 @@ private fun CircleExtrapolationVertical(
     ) {
         Title(modifier = Modifier.align(Alignment.CenterHorizontally))
         LeftSliderText(leftSliderState)
-        Slider(leftSliderState)
+        Slider(leftSliderState, onValueChange = { leftSliderState.value = it })
         RightSliderText(rightSliderState)
-        Slider(rightSliderState)
+        Slider(rightSliderState, onValueChange = { rightSliderState.value = it })
         CancelOkRow(
             onCancel = onDismissRequest,
             onOk = {

@@ -99,4 +99,35 @@ sealed class Category(
         // mode: rectangle by top-left & bottom-right
         // mode: polygon
     }
+
+    companion object {
+        val topbarTools = listOf(
+            Tool.NewBlank,
+            Tool.OpenFile,
+            Tool.Save,
+            Tool.Undo, Tool.Redo,
+            Tool.ToggleMenu,
+        )
+        val contextTools = listOf(
+            Tool.Expand, Tool.Shrink,
+            Tool.AdjustExpr,
+            Tool.BorderColor,
+            Tool.FillColor,
+            Tool.PointColor,
+            Tool.SetLabel,
+            Tool.MarkAsPhantoms,
+            Tool.SwapDirection,
+            Tool.Detach,
+            Tool.Duplicate,
+            Tool.Delete,
+            Tool.DetailedAdjustment,
+            Tool.InBetween,
+            Tool.ReverseDirection,
+            Tool.BidirectionalSpiral,
+            Tool.InfinitePoint,
+            Tool.MovePointToInfinity,
+            Tool.MovePointFromInfinity,
+            Tool.SetLineThickness,
+        )
+    }
 }

@@ -15,9 +15,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,10 +51,10 @@ fun BlendSettingsDialog(
     onConfirm: (newOpacity: Float, newBlendModeType: BlendModeType) -> Unit,
     dialogActions: SharedFlow<DialogAction>? = null,
 ) {
-    val sliderState = remember { SliderState(
+    val sliderState = rememberSliderState(
         value = currentOpacity,
-        valueRange = 0f .. 1f,
-    ) }
+        trackRange = 0f .. 1f,
+    )
     var blendModeType by remember { mutableStateOf(currentBlendModeType) }
     Dialog(
         onDismissRequest = onCancel,
@@ -76,7 +76,10 @@ fun BlendSettingsDialog(
                     value = sliderState.value.formatDecimals(3, showTrailingZeroes = false),
                     labelResource = Res.string.blend_settings_opacity_prompt
                 )
-                Slider(sliderState, Modifier.padding(16.dp))
+                Slider(sliderState,
+                    onValueChange = { sliderState.value = it },
+                    Modifier.padding(16.dp)
+                )
                 // MAYBE: add explanatory label "Blend mode:"
                 Column(Modifier.selectableGroup()) {
                     BlendModeType.entries.forEach { blendModeTypeVariant ->

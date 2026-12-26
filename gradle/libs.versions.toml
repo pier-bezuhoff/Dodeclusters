@@ -1,31 +1,31 @@
 [versions]
-dodeclusters-version = "0.5.6"
-dodeclusters-android-versionCode = "12"
+dodeclusters-version = "0.5.7"
+dodeclusters-android-versionCode = "14"
 dodeclusters-desktop-packageVersion = "1.0.5" # cannot start with 0 it seems
 android-compileSdk = "37"
 android-minSdk = "24" # = Android 7.0 Nougat
 android-targetSdk = "37" # = Android 17
 
-kotlin = "2.4.20"
+kotlin = "2.5.0"
 # consult kmp-agp compatibility table:
 # https://kotlinlang.org/docs/multiplatform-compatibility-guide.html#version-compatibility
 #noinspection GradleDependency,AndroidGradlePluginVersion
-agp = "9.3.1" # upper bound for kt 2.4.20
-compose-multiplatform = "1.12.0"
+agp = "9.3.1" # 9.3.* is the upper bound for this AS version
+compose-multiplatform = "1.13.0"
 # check compose-multiplatform/release for version compatibility:
 # https://github.com/JetBrains/compose-multiplatform/releases/latest
 #noinspection NewerVersionAvailable
 lifecycle = "2.11.0"
 #noinspection GradleDependency
-material3 = "1.12.0-alpha03"
-material3-adaptive = "1.3.0-beta02"
-navigation3 = "1.2.0-alpha02"
+material3 = "1.13.0"
+material3-adaptive = "1.4.0-alpha01"
+navigation3 = "1.2.0"
 # ^ depend on compose-multiplatform
-serialization = "1.11.0"
+serialization = "1.13.0"
 coroutines = "1.11.0"
-activity-compose = "1.13.0"
-core-ktx = "1.19.0"
-colormath = "3.7.0"
+activity-compose = "1.13.1"
+core-ktx = "1.20.0"
+colormath = "3.7.1"
 kaml = "0.104.0" # the repo is archived
 kstore = "1.1.0"
 appdirs = "2.0.0"

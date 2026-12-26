@@ -101,7 +101,6 @@ kotlin {
             implementation(libs.accompanist)
         }
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
             implementation(libs.compose.ui.tooling)
             implementation(libs.coroutines.swing)
             implementation(libs.kstore.file)
