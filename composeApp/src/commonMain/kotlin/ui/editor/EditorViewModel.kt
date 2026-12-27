@@ -743,12 +743,19 @@ class EditorViewModel(
 
     private fun resetTransients() {
         submode = null
+        partialArgList = null
+        partialArcPath = null
+    }
+
+    private fun resetSelectionAndTransients() {
+        clearSelection()
+        submode = null
+        partialArgList = null
         partialArcPath = null
     }
 
     private fun loadState(state: SaveState) {
-        resetTransients()
-        clearSelection() // triggers redraw
+        resetSelectionAndTransients() // triggers redraw
         objectModel.regions = emptyList() // important, since draws are async (otherwise can crash)
         objectModel.loadState(state)
         objectModel.regions = state.regions
@@ -767,7 +774,7 @@ class EditorViewModel(
             chessboardPattern = state.chessboardPattern,
         ) }
         if (validSelection.size > 1) {
-            ensureTool(Tool.Multiselect) // also clears selection
+            ensureMultiselectTool()
         }
         selection = validSelection
         objectModel.invalidate()
@@ -790,10 +797,10 @@ class EditorViewModel(
                         selectCategory(Category.Drag)
                     else -> {}
                 }
-                resetMode()
                 val presentState = saveState()
                 val newState = history.undo(presentState)
                 loadState(newState)
+                resetMode()
             }
         }
         objectModel.invalidate()
@@ -802,10 +809,10 @@ class EditorViewModel(
     fun redo() {
         if (!redoIsEnabled)
             return
-        resetMode()
         val presentState = saveState()
         val newState = history.redo(presentState)
         loadState(newState)
+        resetMode()
         objectModel.invalidate()
     }
 
@@ -1072,7 +1079,7 @@ class EditorViewModel(
         }
     }
 
-    private fun switchToToolMode(newMode: ToolMode) {
+    private fun activateToolMode(newMode: ToolMode) {
         // NOTE: toolbarState.activeTool is assumed to have already been set
         val firstArgType = newMode.signature.argTypes.firstOrNull()
         if (firstArgType?.let { Arg.Indices in it.possibleTypes } == true &&
@@ -1097,7 +1104,8 @@ class EditorViewModel(
             }
         }
         mode = newMode
-        resetTransients()
+        submode = null
+        partialArcPath = null
     }
 
     fun absolute(visiblePosition: Offset): Offset =
@@ -1549,40 +1557,41 @@ class EditorViewModel(
     }
 
     private fun activateDrag() {
-        if (mode is SelectionMode && mode != SelectionMode.Drag) {
+        if (mode is SelectionMode || selection.size > 1) {
             clearSelection()
         }
+        resetTransients()
         mode = SelectionMode.Drag
-        partialArgList = null
     }
 
     private fun activateMultiselect() {
         if (mode is SelectionMode) {
             clearSelection()
         }
+        resetTransients()
         mode = SelectionMode.Multiselect
-        partialArgList = null
     }
 
     private fun activateRectangularSelect() {
-        ensureTool(Tool.Multiselect)
-        clearSelection()
+        resetSelectionAndTransients()
+        mode = SelectionMode.Multiselect
         submode = Submode.RectangularSelect()
     }
 
     private fun activateFlowSelect() {
-        ensureTool(Tool.Multiselect)
-        clearSelection()
+        resetSelectionAndTransients()
+        mode = SelectionMode.Multiselect
         submode = Submode.FlowSelect()
     }
 
     private fun activateRegionFill() {
+        resetTransients()
         mode = Mode.RegionFill
-        partialArgList = null
     }
 
     private fun activateFlowFill() {
-        ensureTool(Tool.RegionFill)
+        resetTransients()
+        mode = Mode.RegionFill
         submode = Submode.FlowFill()
     }
 
@@ -1591,12 +1600,11 @@ class EditorViewModel(
             // forces to select all instead of toggling
             clearSelection()
         }
-        selectCategory(Category.Multiselect)
         toggleSelectAll()
     }
 
     private fun toggleSelectAll() {
-        ensureTool(Tool.Multiselect)
+        ensureMultiselectTool()
         updateCanvasState { it.copy(
             showCircles = true
         ) }
@@ -1606,9 +1614,12 @@ class EditorViewModel(
         val allArcPathIndices = expressions.arcPathIndices.filter {
             objects[it] is ConcreteArcPath
         }
+        val excluded =
+            if (canvasState.showPhantomObjects) emptySet()
+            else phantoms
         val everythingIsSelected = selection.gCircles.containsAll(
-            allCLPIndices - phantoms
-        )
+            allCLPIndices - excluded
+        ) && selection.arcPaths.containsAll(allArcPathIndices - excluded)
         selection =
             if (everythingIsSelected)
                 Selection()
@@ -1644,8 +1655,7 @@ class EditorViewModel(
             submode = null
             selectTool(Tool.Drag)
         } else {
-            resetTransients()
-            clearSelection()
+            resetSelectionAndTransients()
             mode = ViewMode.StereographicRotation
             val sphereProjection = Circle(
                 computeAbsoluteCenter() ?: Offset.Zero,
@@ -3277,19 +3287,24 @@ class EditorViewModel(
             ) }
         } else {
             category = toolbarState.getCategory(tool)
-            updateUiState { it.copy(
-                toolbarState = it.toolbarState
-                    .updateDefault(category, tool)
-                    .copy(activeTool = tool)
-            ) }
+            val defaultables = category.defaultables.map { category.tools[it] }
+            if (tool in defaultables) {
+                updateUiState { it.copy(
+                    toolbarState = it.toolbarState
+                        .updateDefault(category, tool)
+                        .copy(activeTool = tool)
+                ) }
+            }
         }
         setActiveCategory(category, togglePanel = togglePanel)
         invokeTool(tool)
     }
 
-    private fun ensureTool(tool: Tool) {
-        if (mode.tool != tool) {
-            selectTool(tool, togglePanel = false)
+    private fun ensureMultiselectTool() {
+        if (mode != SelectionMode.Multiselect ||
+            toolbarState.activeTool != Tool.Multiselect
+        ) {
+            selectTool(Tool.Multiselect, togglePanel = false)
         }
     }
 
@@ -3565,6 +3580,7 @@ class EditorViewModel(
         ) }
     }
 
+    // previously called toolAction
     /** Performs [tool]-click action or invocation action
      *
      * NOTE: use via selectTool to update toolbarState and reset leftovers */
@@ -3609,7 +3625,7 @@ class EditorViewModel(
             Tool.SetLabel -> submode = Submode.LabelInput
             Tool.Delete -> deleteSelection()
             is Tool.AppliedColor -> setNewRegionColorToSelectedColorSplash(tool.color)
-            is Tool.MultiArg -> switchToToolMode(ToolMode.correspondingTo(tool))
+            is Tool.MultiArg -> activateToolMode(ToolMode.correspondingTo(tool))
             is Tool.CustomAction -> {} // custom, platform-dependent handlers for open/save
             Tool.DetailedAdjustment -> openDetailsDialog()
             Tool.AdjustExpr -> exprAdjustmentManager.startExprAdjustmentOfSelection()
@@ -3760,7 +3776,7 @@ class EditorViewModel(
             chessboardPattern = state.chessboardPattern,
         ) }
         if (state.selection.size > 1) {
-            ensureTool(Tool.Multiselect)
+            ensureMultiselectTool()
         }
         selection = Selection(gCircles = state.selection)
         objectModel.invalidate()
