@@ -4,6 +4,7 @@ import Platform
 import androidx.compose.material3.DrawerValue
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -156,12 +157,14 @@ class EditorViewModel(
     // maybe make it derivedStateOf w/ invalidation dep
     /** Distinct selected [GCircle]? indices +
      * indices of all vertices/midpoints of selected arc-paths */
-    val selectedIndices: List<Ix> get() =
-        selection.gCircles.plus(
+    val selectedIndices: List<Ix> get() {
+        val selection = selection
+        return selection.gCircles.plus(
             selection.arcPaths.flatMap {
                 objectModel.getArcPath(it)?.dependencies ?: emptySet()
             }
         ).distinct()
+    }
 
     private val modeState: MutableState<Mode> = mutableStateOf(SelectionMode.Drag)
     private val submodeState: MutableState<Submode?> = mutableStateOf(null)
@@ -171,9 +174,9 @@ class EditorViewModel(
     /** Minor editing mode, bound to [mode]; can hold transient data */
     var submode: Submode? by submodeState // freq changes
     /** separates rarely changing [Submode.Type] from frequently changing [submode] */
-    val submodeType: Submode.Type? by derivedStateOf { submode?.type }
+    val submodeType: Submode.Type? by computedStateOf { submode?.type }
     /** projection that doesnt trigger recompositions when submode changes continuously */
-    val submodeSelectionChoicesInput: Submode.SelectionChoicesInput? by derivedStateOf {
+    val submodeSelectionChoicesInput: Submode.SelectionChoicesInput? by computedStateOf {
         submode as? Submode.SelectionChoicesInput
     }
 
@@ -183,7 +186,7 @@ class EditorViewModel(
      * [Arg.PointXY] & co use absolute positioning */
     var partialArgList: PartialArgList? by partialArgListState
     // isolating partialArgList changes
-    val partialArgListInfo: PartialArgListInfo by derivedStateOf {
+    val partialArgListInfo: PartialArgListInfo by computedStateOf {
         PartialArgListInfo(
             isNull = partialArgList == null,
             argsSize = partialArgList?.args?.size ?: 0,
@@ -208,7 +211,7 @@ class EditorViewModel(
     )
         private set
     /** applies to [SelectionMode.RegionFill]:
-     * only use circles present in the [selection].gCircles to determine which regions to fill */
+     * only use circles present in the [selection]`.gCircles` to determine which regions to fill */
     var restrictRegionsToSelection: Boolean by mutableStateOf(false)
         private set
 
@@ -217,17 +220,10 @@ class EditorViewModel(
     inline val toolbarState: ToolbarState get() =
         uiState.toolbarState
     val toolsActiveness: ToolsActiveness by derivedStateOf {
-        val allCLPIndices = objectModel.gCircleIndices.filter { objects[it] is CircleOrLineOrPoint }
-        val allArcPathIndices = objectModel.arcPathIndices.filter { objects[it] is ConcreteArcPath }
-        val disregarded = if (canvasState.showPhantomObjects) emptySet() else phantoms
-        // algo should reflect the one in toggleSelectAll
-        // note that we assume showCircle=true
-        val everythingIsSelected = selection.gCircles.containsAll(
-            allCLPIndices - disregarded
-        ) && selection.arcPaths.containsAll(allArcPathIndices - disregarded)
+        val canvasState = canvasState
         ToolsActiveness(
             activeTool = toolbarState.activeTool,
-            everythingIsSelected = everythingIsSelected,
+            everythingIsSelected = isEverythingSelected(),
             chessboardPattern = canvasState.chessboardPattern,
             restrictRegionToSelection = restrictRegionsToSelection,
             showCircles = canvasState.showCircles,
@@ -236,8 +232,10 @@ class EditorViewModel(
         )
     }
 
-    // boolean flags with somewhat frequently changing deps are wrapped in derivedStateOf
-    val showGenericSelectionContextActions: Boolean by derivedStateOf {
+    // boolean flags with somewhat frequently changing deps are wrapped in
+    // computedStateOf/derivedStateOf
+    val showGenericSelectionContextActions: Boolean by computedStateOf {
+        val selection = selection
         mode is SelectionMode && canvasState.showCircles &&
         (selection.gCircles.any { objects[it] is CircleOrLineOrImaginaryCircle } ||
             selection.arcPaths.isNotEmpty() &&
@@ -262,7 +260,7 @@ class EditorViewModel(
         } == true
     }
     // isolating dependence on partialArcPath
-    private val showPartialArcPathContextActions: Boolean by derivedStateOf {
+    private val showPartialArcPathContextActions: Boolean by computedStateOf {
         mode == ToolMode.ARC_PATH &&
         partialArcPath?.arcs?.size?.let { it >= 1 } == true
     }
@@ -272,6 +270,9 @@ class EditorViewModel(
     }
     val hudState: HudState by derivedStateOf {
         hug(objectModel.invalidations)
+        val selection = selection
+        val mode = mode
+        val moving = motionManager.moving
         val showPointContextActions =
             canvasState.showCircles && mode is SelectionMode &&
             selection.gCircles.any { objects[it] is Point }
@@ -285,14 +286,14 @@ class EditorViewModel(
         val showMovePointToInfinity = selection.gCircles.singleOrNull()?.let { ix ->
             val o = objects[ix]
             val expr = objectModel.getExpr(ix)
-            ix !in motionManager.moving &&
+            ix !in moving &&
             o is Point && o != Point.CONFORMAL_INFINITY &&
             (expr == null || expr is Expr.Incidence && objects[expr.carrier] is Line)
         } == true
         val showMovePointFromInfinity = selection.gCircles.singleOrNull()?.let { ix ->
             val o = objects[ix]
             val expr = objectModel.getExpr(ix)
-            ix !in motionManager.moving &&
+            ix !in moving &&
             o == Point.CONFORMAL_INFINITY &&
             (expr == null || expr is Expr.Incidence && objects[expr.carrier] is Line)
         } == true
@@ -331,7 +332,7 @@ class EditorViewModel(
                 .mostCommonOf { it }
         )
     }
-    val handleConfig: HandleConfig by derivedStateOf {
+    val handleConfig: HandleConfig by computedStateOf {
         if (mode is SelectionMode)
             when {
                 selection.gCircles.size == 1 && selection.arcPaths.isEmpty() ->
@@ -343,15 +344,15 @@ class EditorViewModel(
             }
         else HandleConfig.NO
     }
-    // without derivedStateOf, HUD recomposes on submode changes even when it doesn't consume its data
-    val scaleSliderPercentage: Float by derivedStateOf {
+    // without computedStateOf, HUD recomposes on submode changes even when it doesn't consume its data
+    val scaleSliderPercentage: Float by computedStateOf {
         submode.let { sm ->
             if (sm is Submode.ScaleViaSlider)
                 sm.sliderPercentage
             else 0.5f
         }
     }
-    val rotationHandleAngle: Float by derivedStateOf {
+    val rotationHandleAngle: Float by computedStateOf {
         submode.let { sm ->
             if (sm is Submode.Rotate)
                 sm.angle.toFloat()
@@ -1619,6 +1620,23 @@ class EditorViewModel(
         updateCanvasState { it.copy(
             showCircles = true
         ) }
+        val allCLIPIndices = objectModel.gCircleIndices.filter {
+            objects[it] is GCircle
+        }
+        val allArcPathIndices = objectModel.arcPathIndices.filter {
+            objects[it] is ConcreteArcPath
+        }
+        selection =
+            if (isEverythingSelected())
+                Selection()
+            else
+                Selection(
+                    gCircles = allCLIPIndices.filter { canvasState.showPhantomObjects || it !in phantoms },
+                    arcPaths = allArcPathIndices.filter { canvasState.showPhantomObjects || it !in phantoms },
+                )
+    }
+
+    private fun isEverythingSelected(): Boolean {
         val allCLPIndices = objectModel.gCircleIndices.filter {
             objects[it] is CircleOrLineOrPoint
         }
@@ -1628,18 +1646,9 @@ class EditorViewModel(
         val disregarded =
             if (canvasState.showPhantomObjects) emptySet()
             else phantoms
-        val everythingIsSelected = selection.gCircles.containsAll(
+        return selection.gCircles.containsAll(
             allCLPIndices - disregarded
         ) && selection.arcPaths.containsAll(allArcPathIndices - disregarded)
-        selection =
-            if (everythingIsSelected)
-                Selection()
-            else
-                Selection(
-                    // maybe select imaginary too
-                    gCircles = allCLPIndices.filter { canvasState.showPhantomObjects || it !in phantoms },
-                    arcPaths = allArcPathIndices.filter { canvasState.showPhantomObjects || it !in phantoms },
-                )
     }
 
     private fun toggleShowCircles() {

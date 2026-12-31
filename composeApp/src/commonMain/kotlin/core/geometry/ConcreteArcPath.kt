@@ -291,7 +291,8 @@ data class ConcreteArcPath(
      * Aka 'turning number' `*TAU` for loops.
      *
      * For non-intersecting loops it's either `+TAU` (clockwise)
-     * or `-TAU` (counterclockwise); can be 0 for self-intersecting loops (eg 8-shape).
+     * or `-TAU` (counterclockwise);
+     * can be 0 for self-intersecting loops (eg 8-shape).
      */
     fun calculateTurningAngle(): Double {
         var angle = 0.0

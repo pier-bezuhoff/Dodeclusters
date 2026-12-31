@@ -15,7 +15,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -122,73 +126,46 @@ fun BoxScope.EditorCanvas(
 ) {
     val density = LocalDensity.current
     val customStyles = remember(density) { CustomStyles.fromDensity(density) }
-    val strokeWidth = customStyles.strokeWidth
-    val pathStroke = customStyles.pathStroke
-    val thiccPathStroke = customStyles.thiccPathStroke
-    val dottedStroke = customStyles.dottedStroke
-    val thiccDottedStroke = customStyles.thiccDottedStroke
-    val handleRadius = customStyles.handleRadius
-    val pointRadius = customStyles.pointRadius
-    val arcMiddlePointRadius = customStyles.arcMiddlePointRadius
-    val iconDim = customStyles.iconDim
     val labelTextStyle = customStyles.labelTextStyle
     val scaleIcon = painterResource(Res.drawable.zoom_in)
     val rotateIcon = painterResource(Res.drawable.rotate_counterclockwise)
     val customColors = MaterialTheme.customColors
-    val scaleIconColor = customColors.scaleIconColor
-    val scaleIndicatorColor = customColors.scaleIndicatorColor
-    val rotateIconColor = customColors.rotateIconColor
-    val rotationIndicatorColor = customColors.rotationIndicatorColor
-    val rotationHandleBackgroundColor = customColors.rotationHandleBackgroundColor
-    val rotationHandleColor = customColors.rotationHandleColor
-    val defaultCircleColor = customColors.defaultCircleColor
-    val defaultFreeCircleColor = customColors.defaultFreeCircleColor
-    val defaultPointColor = customColors.defaultPointColor
-    val defaultSelectionColor = customColors.defaultSelectionColor
-    val imaginaryCircleColor = customColors.imaginaryCircleColor
-    val selectionMarkingsColor = customColors.selectionMarkingsColor
-    val stereographicGridColor = customColors.stereographicGridColor
-    val defaultArcPathColor = customColors.defaultArcPathColor
-    val arcMiddlePointColor = customColors.arcMiddlePointColor
-    val creationColor = customColors.creationColor
-    val copyingColor = customColors.copyingColor
-    val deletionColor = customColors.deletionColor
-    val highlightColor = customColors.highlightColor
-    val defaultFreePointColor = customColors.defaultFreePointColor
-    val selectedArgColor = customColors.selectedArgColor
-    val thiccSelectedAlpha = customColors.thiccSelectedAlpha
     val textMeasurer = rememberTextMeasurer()
     // isolates changes not related to labels
-    val labels: Map<Ix, String> = remember(objectModel.invalidations) {
+    val labels: Map<Ix, String> by remember { derivedStateOf {
+        hug(objectModel.invalidations)
         objectModel.styling.entries.mapNotNull { (ix, style) ->
             style.label?.let { ix to it.content }
         }.toMap()
-    }
-    val labelLayouts = remember(labels, labelTextStyle) {
+    } }
+    val labelLayouts: Map<Ix, TextLayoutResult> by remember(labelTextStyle, textMeasurer) { derivedStateOf {
         val results = mutableMapOf<Ix, TextLayoutResult>()
         for ((ix, label) in labels) {
             results[ix] = textMeasurer.measure(label, labelTextStyle)
         }
-        viewModel.setLabelLayouts(results)
         results
+    } }
+    SideEffect(labelLayouts) {
+        viewModel.setLabelLayouts(labelLayouts)
     }
     val canvasState = viewModel.canvasState
     val uiState = viewModel.uiState
     val hudState = viewModel.hudState
-    val mode = viewModel.mode
     val selection = viewModel.selection
-    val concretePositions = remember(canvasState.canvasSize, density) {
-        ConcreteOnScreenPositions(canvasState.canvasSize.toSize(), density)
-    }
+    val concretePositions by remember(density) { computedStateOf {
+        ConcreteOnScreenPositions(viewModel.canvasState.canvasSize.toSize(), density)
+    } }
     val animations: SnapshotStateMap<ObjectAnimation.ColoredContour, Animatable<Float, AnimationVector1D>> =
         remember { mutableStateMapOf() }
-    val gCircleSelectionIsActive: Boolean = remember(mode, selection) {
-        mode is SelectionMode && selection.gCircles.isNotEmpty()
-    }
-    val arcPathSelectionIsActive: Boolean = remember(mode, selection) {
-        mode is SelectionMode && selection.arcPaths.isNotEmpty()
-    }
-    val hiddenObjectIndices: Set<Ix> = remember(canvasState.showCircles, canvasState.showPhantomObjects, objectModel.invalidations) {
+    val gCircleSelectionIsActive: Boolean by remember { computedStateOf {
+        viewModel.mode is SelectionMode && viewModel.selection.gCircles.isNotEmpty()
+    } }
+    val arcPathSelectionIsActive: Boolean by remember { computedStateOf {
+        viewModel.mode is SelectionMode && viewModel.selection.arcPaths.isNotEmpty()
+    } }
+    val hiddenObjectIndices: Set<Ix> by remember { computedStateOf {
+        hug(objectModel.invalidations)
+        val canvasState = viewModel.canvasState
         val hiddenPhantoms =
             if (canvasState.showPhantomObjects)
                 emptySet()
@@ -198,22 +175,23 @@ fun BoxScope.EditorCanvas(
             hiddenPhantoms
         else
             hiddenPhantoms + objectModel.gCircleIndices
-    }
-    val visibleNonSelectedGCircleIndices: List<Ix> = remember(gCircleSelectionIsActive, hiddenObjectIndices, selection, objectModel.invalidations) {
+    } }
+    val visibleNonSelectedGCircleIndices: List<Ix> by remember { computedStateOf {
+        hug(objectModel.invalidations)
         val visible = objectModel.gCircleIndices - hiddenObjectIndices
         if (gCircleSelectionIsActive)
-            (visible - selection.gCircles.toSet()).toList()
+            (visible - viewModel.selection.gCircles.toSet()).toList()
         else
             visible.toList()
-    }
-    val visibleNonSelectedArcPathIndices: List<Ix> = remember(arcPathSelectionIsActive, hiddenObjectIndices, selection, objectModel.invalidations) {
+    } }
+    val visibleNonSelectedArcPathIndices: List<Ix> by remember { computedStateOf {
+        hug(objectModel.invalidations)
         val visible = objectModel.arcPathIndices - hiddenObjectIndices
         if (arcPathSelectionIsActive)
-            (visible - selection.arcPaths.toSet()).toList()
+            (visible - viewModel.selection.arcPaths.toSet()).toList()
         else
             visible.toList()
-    }
-    val showSelectionRestrictingRegions = mode == Mode.RegionFill && viewModel.restrictRegionsToSelection
+    } }
     val motionCoroutineScope = rememberCoroutineScope()
     Canvas(
         modifier
@@ -238,6 +216,39 @@ fun BoxScope.EditorCanvas(
 //                renderEffect = BlurEffect(20f, 20f) // funi
             )
     ) {
+        val strokeWidth = customStyles.strokeWidth
+        val pathStroke = customStyles.pathStroke
+        val thiccPathStroke = customStyles.thiccPathStroke
+        val dottedStroke = customStyles.dottedStroke
+        val thiccDottedStroke = customStyles.thiccDottedStroke
+        val handleRadius = customStyles.handleRadius
+        val pointRadius = customStyles.pointRadius
+        val arcMiddlePointRadius = customStyles.arcMiddlePointRadius
+        val iconDim = customStyles.iconDim
+        val scaleIconColor = customColors.scaleIconColor
+        val scaleIndicatorColor = customColors.scaleIndicatorColor
+        val rotateIconColor = customColors.rotateIconColor
+        val rotationIndicatorColor = customColors.rotationIndicatorColor
+        val rotationHandleBackgroundColor = customColors.rotationHandleBackgroundColor
+        val rotationHandleColor = customColors.rotationHandleColor
+        val defaultCircleColor = customColors.defaultCircleColor
+        val defaultFreeCircleColor = customColors.defaultFreeCircleColor
+        val defaultPointColor = customColors.defaultPointColor
+        val defaultSelectionColor = customColors.defaultSelectionColor
+        val imaginaryCircleColor = customColors.imaginaryCircleColor
+        val selectionMarkingsColor = customColors.selectionMarkingsColor
+        val stereographicGridColor = customColors.stereographicGridColor
+        val defaultArcPathColor = customColors.defaultArcPathColor
+        val arcMiddlePointColor = customColors.arcMiddlePointColor
+        val creationColor = customColors.creationColor
+        val copyingColor = customColors.copyingColor
+        val deletionColor = customColors.deletionColor
+        val highlightColor = customColors.highlightColor
+        val defaultFreePointColor = customColors.defaultFreePointColor
+        val selectedArgColor = customColors.selectedArgColor
+        val thiccSelectedAlpha = customColors.thiccSelectedAlpha
+        val mode = viewModel.mode
+        val showSelectionRestrictingRegions = mode == Mode.RegionFill && viewModel.restrictRegionsToSelection
         val translation = viewModel.translation
 //        measureAndPrintPerformancePercentiles("draw") { // | MEASURE START |
         translate(translation.x, translation.y) {
@@ -509,31 +520,16 @@ fun ScreenshotableCanvas(
     val (objectModel, canvasState, translation, regions, mode, selection, restrictRegionsToSelection, isObjectFree) = screenshotableCanvasParameters
     val density = LocalDensity.current
     val customStyles = remember(density) { CustomStyles.fromDensity(density) }
-    val pathStroke = customStyles.pathStroke
-    val thiccPathStroke = customStyles.thiccPathStroke
-    val dottedStroke = customStyles.dottedStroke
-    val thiccDottedStroke = customStyles.thiccDottedStroke
-    val pointRadius = customStyles.pointRadius
-    val arcMiddlePointRadius = customStyles.arcMiddlePointRadius
     val customColors = MaterialTheme.customColors
-    val defaultCircleColor = customColors.defaultCircleColor
-    val defaultFreeCircleColor = customColors.defaultFreeCircleColor
-    val defaultPointColor = customColors.defaultPointColor
-    val defaultSelectionColor = customColors.defaultSelectionColor
-    val imaginaryCircleColor = customColors.imaginaryCircleColor
-    val defaultArcPathColor = customColors.defaultArcPathColor
-    val arcMiddlePointColor = customColors.arcMiddlePointColor
-    val defaultFreePointColor = customColors.defaultFreePointColor
-    val thiccSelectedAlpha = customColors.thiccSelectedAlpha
     val textMeasurer = rememberTextMeasurer()
     val labelTextStyle = MaterialTheme.typography.headlineSmall
     val objectLabelLayouts = remember(objectModel.invalidations, textMeasurer, labelTextStyle) {
-        val r = mutableMapOf<Ix, TextLayoutResult>()
+        val results = mutableMapOf<Ix, TextLayoutResult>()
         for ((ix, style) in objectModel.styling) {
             if (style.label != null)
-                r[ix] = textMeasurer.measure(style.label.content, labelTextStyle)
+                results[ix] = textMeasurer.measure(style.label.content, labelTextStyle)
         }
-        r
+        results
     }
     val graphicsLayer = rememberGraphicsLayer()
     val gCircleSelectionIsActive: Boolean = remember(mode, selection) {
@@ -594,6 +590,21 @@ fun ScreenshotableCanvas(
                         compositingStrategy = CompositingStrategy.Offscreen, // crucial for proper alpha blending
                     )
             ) {
+                val pathStroke = customStyles.pathStroke
+                val thiccPathStroke = customStyles.thiccPathStroke
+                val dottedStroke = customStyles.dottedStroke
+                val thiccDottedStroke = customStyles.thiccDottedStroke
+                val pointRadius = customStyles.pointRadius
+                val arcMiddlePointRadius = customStyles.arcMiddlePointRadius
+                val defaultCircleColor = customColors.defaultCircleColor
+                val defaultFreeCircleColor = customColors.defaultFreeCircleColor
+                val defaultPointColor = customColors.defaultPointColor
+                val defaultSelectionColor = customColors.defaultSelectionColor
+                val imaginaryCircleColor = customColors.imaginaryCircleColor
+                val defaultArcPathColor = customColors.defaultArcPathColor
+                val arcMiddlePointColor = customColors.arcMiddlePointColor
+                val defaultFreePointColor = customColors.defaultFreePointColor
+                val thiccSelectedAlpha = customColors.thiccSelectedAlpha
                 translate(translation.x, translation.y) {
                     val visibleRect = size.toRect().translate(-translation)
                     val hiddenObjectIndices = if (canvasState.showPhantomObjects) emptySet() else objectModel.phantoms
