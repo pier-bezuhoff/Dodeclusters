@@ -217,13 +217,17 @@ class EditorViewModel(
     inline val toolbarState: ToolbarState get() =
         uiState.toolbarState
     val toolsActiveness: ToolsActiveness by derivedStateOf {
+        val allCLPIndices = objectModel.gCircleIndices.filter { objects[it] is CircleOrLineOrPoint }
+        val allArcPathIndices = objectModel.arcPathIndices.filter { objects[it] is ConcreteArcPath }
+        val disregarded = if (canvasState.showPhantomObjects) emptySet() else phantoms
+        // algo should reflect the one in toggleSelectAll
+        // note that we assume showCircle=true
+        val everythingIsSelected = selection.gCircles.containsAll(
+            allCLPIndices - disregarded
+        ) && selection.arcPaths.containsAll(allArcPathIndices - disregarded)
         ToolsActiveness(
             activeTool = toolbarState.activeTool,
-            everythingIsSelected =
-                selection.gCircles.containsAll(
-                    objects.filterIndices { it is CircleOrLineOrPoint }
-                )
-            ,
+            everythingIsSelected = everythingIsSelected,
             chessboardPattern = canvasState.chessboardPattern,
             restrictRegionToSelection = restrictRegionsToSelection,
             showCircles = canvasState.showCircles,
@@ -1615,18 +1619,18 @@ class EditorViewModel(
         updateCanvasState { it.copy(
             showCircles = true
         ) }
-        val allCLPIndices = expressions.gCircleIndices.filter {
+        val allCLPIndices = objectModel.gCircleIndices.filter {
             objects[it] is CircleOrLineOrPoint
         }
-        val allArcPathIndices = expressions.arcPathIndices.filter {
+        val allArcPathIndices = objectModel.arcPathIndices.filter {
             objects[it] is ConcreteArcPath
         }
-        val excluded =
+        val disregarded =
             if (canvasState.showPhantomObjects) emptySet()
             else phantoms
         val everythingIsSelected = selection.gCircles.containsAll(
-            allCLPIndices - excluded
-        ) && selection.arcPaths.containsAll(allArcPathIndices - excluded)
+            allCLPIndices - disregarded
+        ) && selection.arcPaths.containsAll(allArcPathIndices - disregarded)
         selection =
             if (everythingIsSelected)
                 Selection()
