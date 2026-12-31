@@ -11,6 +11,9 @@ import core.geometry.Point
 import domain.Ix
 import domain.expressions.Expr
 
+// ppl said 2s was too fast
+private const val INFINITY_MOTION_DURATION = 5_000 // in milliseconds
+
 /** Continuous change of object(s) */
 @Immutable
 sealed interface Motion {
@@ -60,7 +63,7 @@ sealed interface Motion {
                 // for non-exp easing choose ~3f
                 const val TARGET_VALUE_MULTIPLIER = 50f
                 val ANIMATION_SPEC = tween<Float>(
-                    durationMillis = 2_000,
+                    durationMillis = INFINITY_MOTION_DURATION,
                     easing = EaseInExpo
                 )
                 // easings: https://developer.android.com/reference/kotlin/androidx/compose/animation/core/package-summary#Ease()
@@ -94,7 +97,7 @@ sealed interface Motion {
                 const val TARGET_VALUE_MULTIPLIER = 50f
                 // from 1 to 0
                 val ANIMATION_SPEC = tween<Float>(
-                    durationMillis = 2_000,
+                    durationMillis = INFINITY_MOTION_DURATION,
                     easing = EaseOutExpo
                 )
             }
@@ -144,7 +147,7 @@ sealed interface Motion {
             companion object {
                 const val TARGET_VALUE_MULTIPLIER = 0.01f
                 val ANIMATION_SPEC = tween<Float>(
-                    durationMillis = 2_000,
+                    durationMillis = INFINITY_MOTION_DURATION,
                     easing = EaseInExpo
                 )
             }
@@ -173,7 +176,7 @@ sealed interface Motion {
             companion object {
                 const val TARGET_VALUE_MULTIPLIER = 0.01f
                 val ANIMATION_SPEC = tween<Float>(
-                    durationMillis = 2_000,
+                    durationMillis = INFINITY_MOTION_DURATION,
                     easing = EaseOutExpo
                 )
             }

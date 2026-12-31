@@ -185,21 +185,35 @@ fun BoxScope.EditorCanvas(
     val gCircleSelectionIsActive: Boolean = remember(mode, selection) {
         mode is SelectionMode && selection.gCircles.isNotEmpty()
     }
-    val hiddenObjectIndices: Set<Ix> = remember(canvasState.showPhantomObjects, objectModel.invalidations) {
-        if (canvasState.showPhantomObjects)
-            emptySet()
+    val arcPathSelectionIsActive: Boolean = remember(mode, selection) {
+        mode is SelectionMode && selection.arcPaths.isNotEmpty()
+    }
+    val hiddenObjectIndices: Set<Ix> = remember(canvasState.showCircles, canvasState.showPhantomObjects, objectModel.invalidations) {
+        val hiddenPhantoms =
+            if (canvasState.showPhantomObjects)
+                emptySet()
+            else
+                objectModel.phantoms
+        if (canvasState.showCircles)
+            hiddenPhantoms
         else
-            objectModel.phantoms
+            hiddenPhantoms + objectModel.gCircleIndices
     }
     val visibleNonSelectedGCircleIndices: List<Ix> = remember(gCircleSelectionIsActive, hiddenObjectIndices, selection, objectModel.invalidations) {
+        val visible = objectModel.gCircleIndices - hiddenObjectIndices
         if (gCircleSelectionIsActive)
-            (objectModel.gCircleIndices - hiddenObjectIndices - selection.gCircles.toSet()).toList()
+            (visible - selection.gCircles.toSet()).toList()
         else
-            (objectModel.gCircleIndices - hiddenObjectIndices).toList()
+            visible.toList()
     }
-    val nonSelectedArcPathIndices: List<Ix> = remember(selection, objectModel.invalidations) {
-        (objectModel.arcPathIndices - selection.arcPaths.toSet()).toList()
+    val visibleNonSelectedArcPathIndices: List<Ix> = remember(arcPathSelectionIsActive, hiddenObjectIndices, selection, objectModel.invalidations) {
+        val visible = objectModel.arcPathIndices - hiddenObjectIndices
+        if (arcPathSelectionIsActive)
+            (visible - selection.arcPaths.toSet()).toList()
+        else
+            visible.toList()
     }
+    val showSelectionRestrictingRegions = mode == Mode.RegionFill && viewModel.restrictRegionsToSelection
     val motionCoroutineScope = rememberCoroutineScope()
     Canvas(
         modifier
@@ -231,7 +245,6 @@ fun BoxScope.EditorCanvas(
             val allObjects = objectModel.displayObjects
             val styling = objectModel.styling
             val regions = viewModel.regions
-            val restrictRegionsToSelection = viewModel.restrictRegionsToSelection
             val submode = viewModel.submode
             val pathCache = objectModel.pathCache
             val visibleRect = size.toRect().translate(-translation)
@@ -243,16 +256,12 @@ fun BoxScope.EditorCanvas(
             //  even it's inside? what about rise/lower layer controls?
             // now i think layering order should be shared between
             // objects & arc-paths, newer higher
-            if (canvasState.showCircles) {
-                drawArcPaths(allObjects = allObjects, indices = nonSelectedArcPathIndices, styling = styling, pathCache = pathCache, defaultArcPathColor = defaultArcPathColor, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke)
-                drawGCircles(allObjects = allObjects, indices = visibleNonSelectedGCircleIndices, styling = styling, isObjectFree = { objectModel.expressions[it] == null }, pathCache = pathCache, visibleRect = visibleRect, defaultCircleColor = defaultCircleColor, defaultFreeCircleColor = defaultFreeCircleColor, circleStroke = pathStroke, defaultPointColor = defaultPointColor, defaultFreePointColor = defaultFreePointColor, pointRadius = pointRadius, imaginaryCircleColor = imaginaryCircleColor, imaginaryCircleStroke = dottedStroke)
-                // TODO: hide selected arc-paths when in non-selection mode (as with gcircles)
+            drawArcPaths(allObjects = allObjects, indices = visibleNonSelectedArcPathIndices, styling = styling, pathCache = pathCache, defaultArcPathColor = defaultArcPathColor, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke)
+            drawGCircles(allObjects = allObjects, indices = visibleNonSelectedGCircleIndices, styling = styling, isObjectFree = { objectModel.expressions[it] == null }, pathCache = pathCache, visibleRect = visibleRect, defaultCircleColor = defaultCircleColor, defaultFreeCircleColor = defaultFreeCircleColor, circleStroke = pathStroke, defaultPointColor = defaultPointColor, defaultFreePointColor = defaultFreePointColor, pointRadius = pointRadius, imaginaryCircleColor = imaginaryCircleColor, imaginaryCircleStroke = dottedStroke)
+            if (arcPathSelectionIsActive || showSelectionRestrictingRegions)
                 drawSelectedArcPaths(allObjects = allObjects, indices = selection.arcPaths, styling = styling, pathCache = pathCache, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke, defaultSelectedArcPathColor = defaultSelectionColor, thiccSelectedPathAlpha = thiccSelectedAlpha, thiccSelectedPathStroke = thiccPathStroke, arcMiddlePointColor = arcMiddlePointColor, arcMiddlePointRadius = arcMiddlePointRadius)
-                drawSelectedGCircles(allObjects = allObjects, styling = styling, indices = selection.gCircles, mode = mode, pathCache = pathCache, selectionIsActive = gCircleSelectionIsActive, restrictRegionsToSelection = restrictRegionsToSelection, showDirectionArrows = canvasState.showDirectionArrows, visibleRect = visibleRect, defaultSelectedCircleColor = defaultSelectionColor, circleStroke = pathStroke, thiccSelectionCircleAlpha = thiccSelectedAlpha, circleThiccStroke = thiccPathStroke, freePointColor = defaultFreePointColor, pointRadius = pointRadius, imaginaryCircleColor = imaginaryCircleColor, imaginaryCircleStroke = dottedStroke, imaginaryCircleThiccStroke = thiccDottedStroke)
-            } else { // for layering selection above unselected
-                drawArcPaths(allObjects = allObjects, indices = nonSelectedArcPathIndices, styling = styling, pathCache = pathCache, defaultArcPathColor = defaultArcPathColor, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke)
-                drawSelectedArcPaths(allObjects = allObjects, indices = selection.arcPaths, styling = styling, pathCache = pathCache, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke, defaultSelectedArcPathColor = defaultSelectionColor, thiccSelectedPathAlpha = thiccSelectedAlpha, thiccSelectedPathStroke = thiccPathStroke, arcMiddlePointColor = arcMiddlePointColor, arcMiddlePointRadius = arcMiddlePointRadius)
-            }
+            if (gCircleSelectionIsActive || showSelectionRestrictingRegions)
+                drawSelectedGCircles(allObjects = allObjects, indices = selection.gCircles, styling = styling, pathCache = pathCache, showPoints = gCircleSelectionIsActive, showCircles = canvasState.showCircles, showImaginaryCircles = Settings.SHOW_IMAGINARY_CIRCLES && gCircleSelectionIsActive, showDirectionArrows = canvasState.showDirectionArrows, visibleRect = visibleRect, defaultSelectedCircleColor = defaultSelectionColor, circleStroke = pathStroke, thiccSelectionCircleAlpha = thiccSelectedAlpha, circleThiccStroke = thiccPathStroke, freePointColor = defaultFreePointColor, pointRadius = pointRadius, imaginaryCircleColor = imaginaryCircleColor, imaginaryCircleStroke = dottedStroke, imaginaryCircleThiccStroke = thiccDottedStroke)
             drawPartialConstructs(allObjects = allObjects, mode = mode, partialArgList = viewModel.partialArgList, partialArcPath = viewModel.partialArcPath, getArg = viewModel::getArg, visibleRect = visibleRect, handleRadius = handleRadius, circleStroke = pathStroke, imaginaryCircleStroke = dottedStroke, arcPathStroke = pathStroke, alignmentLineColor = selectionMarkingsColor, selectedArgColor = selectedArgColor, creationPrototypeColor = creationColor.copy(alpha = 0.7f))
             drawGrids(visibleRect = visibleRect, submode = submode as? Submode.RotateStereographicSphere, stereographicGridColor = stereographicGridColor, stereographicGridStroke = pathStroke, southPointRadius = handleRadius)
             drawLabels(objects = allObjects, styling = styling, objectLabelLayouts = labelLayouts, visibleRect = visibleRect, freeCircleColor = defaultFreeCircleColor, freePointColor = defaultFreePointColor, imaginaryCircleColor = imaginaryCircleColor)
@@ -527,6 +536,38 @@ fun ScreenshotableCanvas(
         r
     }
     val graphicsLayer = rememberGraphicsLayer()
+    val gCircleSelectionIsActive: Boolean = remember(mode, selection) {
+        mode is SelectionMode && selection.gCircles.isNotEmpty()
+    }
+    val arcPathSelectionIsActive: Boolean = remember(mode, selection) {
+        mode is SelectionMode && selection.arcPaths.isNotEmpty()
+    }
+    val hiddenObjectIndices: Set<Ix> = remember(canvasState.showCircles, canvasState.showPhantomObjects, objectModel.invalidations) {
+        val hiddenPhantoms =
+            if (canvasState.showPhantomObjects)
+                emptySet()
+            else
+                objectModel.phantoms
+        if (canvasState.showCircles)
+            hiddenPhantoms
+        else
+            hiddenPhantoms + objectModel.gCircleIndices
+    }
+    val visibleNonSelectedGCircleIndices: List<Ix> = remember(gCircleSelectionIsActive, hiddenObjectIndices, selection, objectModel.invalidations) {
+        val visible = objectModel.gCircleIndices - hiddenObjectIndices
+        if (gCircleSelectionIsActive)
+            (visible - selection.gCircles.toSet()).toList()
+        else
+            visible.toList()
+    }
+    val visibleNonSelectedArcPathIndices: List<Ix> = remember(arcPathSelectionIsActive, hiddenObjectIndices, selection, objectModel.invalidations) {
+        val visible = objectModel.arcPathIndices - hiddenObjectIndices
+        if (arcPathSelectionIsActive)
+            (visible - selection.arcPaths.toSet()).toList()
+        else
+            visible.toList()
+    }
+    val showSelectionRestrictingRegions = mode == Mode.RegionFill && restrictRegionsToSelection
     Box(modifier
         .fillMaxSize()
         .drawWithCache {
@@ -560,17 +601,12 @@ fun ScreenshotableCanvas(
                     val styling = objectModel.styling
                     val pathCache = objectModel.pathCache
                     drawRegions(allObjects = allObjects, regions = regions, hiddenObjectIndices = hiddenObjectIndices, pathCache = pathCache, chessboardPattern = canvasState.chessboardPattern, chessboardColor = canvasState.chessboardColor, visibleRect = visibleRect, regionsOpacity = canvasState.regionsOpacity, regionsBlendMode = canvasState.regionsBlendMode, pathStroke = pathStroke)
-                    if (canvasState.showCircles) {
-                        val selectionIsActive = mode is SelectionMode && selection.gCircles.isNotEmpty()
-                        val visibleNonSelectedObjectIndices = if (selectionIsActive) objectModel.indices - hiddenObjectIndices - selection.gCircles.toSet() else objectModel.indices - hiddenObjectIndices
-                        drawArcPaths(allObjects = allObjects, indices = (objectModel.arcPathIndices - selection.arcPaths.toSet()).toList(), styling = styling, pathCache = pathCache, defaultArcPathColor = defaultArcPathColor, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke)
-                        drawGCircles(indices = visibleNonSelectedObjectIndices, allObjects = objectModel.displayObjects, styling = styling, isObjectFree = isObjectFree, pathCache = pathCache, visibleRect = visibleRect, defaultCircleColor = defaultCircleColor, defaultFreeCircleColor = defaultFreeCircleColor, circleStroke = pathStroke, defaultPointColor = defaultPointColor, defaultFreePointColor = defaultFreePointColor, pointRadius = pointRadius, imaginaryCircleColor = imaginaryCircleColor, imaginaryCircleStroke = dottedStroke)
+                    drawArcPaths(allObjects = allObjects, indices = visibleNonSelectedArcPathIndices, styling = styling, pathCache = pathCache, defaultArcPathColor = defaultArcPathColor, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke)
+                    drawGCircles(allObjects = allObjects, indices = visibleNonSelectedGCircleIndices, styling = styling, isObjectFree = { objectModel.expressions[it] == null }, pathCache = pathCache, visibleRect = visibleRect, defaultCircleColor = defaultCircleColor, defaultFreeCircleColor = defaultFreeCircleColor, circleStroke = pathStroke, defaultPointColor = defaultPointColor, defaultFreePointColor = defaultFreePointColor, pointRadius = pointRadius, imaginaryCircleColor = imaginaryCircleColor, imaginaryCircleStroke = dottedStroke)
+                    if (arcPathSelectionIsActive || showSelectionRestrictingRegions)
                         drawSelectedArcPaths(allObjects = allObjects, indices = selection.arcPaths, styling = styling, pathCache = pathCache, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke, defaultSelectedArcPathColor = defaultSelectionColor, thiccSelectedPathAlpha = thiccSelectedAlpha, thiccSelectedPathStroke = thiccPathStroke, arcMiddlePointColor = arcMiddlePointColor, arcMiddlePointRadius = arcMiddlePointRadius)
-                        drawSelectedGCircles(allObjects = allObjects, styling = styling, indices = selection.gCircles, mode = mode, pathCache = pathCache, selectionIsActive = selectionIsActive, restrictRegionsToSelection = restrictRegionsToSelection, showDirectionArrows = canvasState.showDirectionArrows, visibleRect = visibleRect, defaultSelectedCircleColor = defaultSelectionColor, circleStroke = pathStroke, thiccSelectionCircleAlpha = thiccSelectedAlpha, circleThiccStroke = thiccPathStroke, freePointColor = defaultFreePointColor, pointRadius = pointRadius, imaginaryCircleColor = imaginaryCircleColor, imaginaryCircleStroke = dottedStroke, imaginaryCircleThiccStroke = thiccDottedStroke)
-                    } else { // for layering selection above unselected
-                        drawArcPaths(allObjects = allObjects, indices = (objectModel.arcPathIndices - selection.arcPaths.toSet()).toList(), styling = styling, pathCache = pathCache, defaultArcPathColor = defaultArcPathColor, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke)
-                        drawSelectedArcPaths(allObjects = allObjects, indices = selection.arcPaths, styling = styling, pathCache = pathCache, arcPathFillOpacity = canvasState.regionsOpacity, arcPathStroke = pathStroke, defaultSelectedArcPathColor = defaultSelectionColor, thiccSelectedPathAlpha = thiccSelectedAlpha, thiccSelectedPathStroke = thiccPathStroke, arcMiddlePointColor = arcMiddlePointColor, arcMiddlePointRadius = arcMiddlePointRadius)
-                    }
+                    if (gCircleSelectionIsActive || showSelectionRestrictingRegions)
+                        drawSelectedGCircles(allObjects = allObjects, indices = selection.gCircles, styling = styling, pathCache = pathCache, showPoints = gCircleSelectionIsActive, showCircles = canvasState.showCircles, showImaginaryCircles = Settings.SHOW_IMAGINARY_CIRCLES && gCircleSelectionIsActive, showDirectionArrows = canvasState.showDirectionArrows, visibleRect = visibleRect, defaultSelectedCircleColor = defaultSelectionColor, circleStroke = pathStroke, thiccSelectionCircleAlpha = thiccSelectedAlpha, circleThiccStroke = thiccPathStroke, freePointColor = defaultFreePointColor, pointRadius = pointRadius, imaginaryCircleColor = imaginaryCircleColor, imaginaryCircleStroke = dottedStroke, imaginaryCircleThiccStroke = thiccDottedStroke)
                     drawLabels(objects = allObjects, styling = styling, objectLabelLayouts = objectLabelLayouts, visibleRect = visibleRect, freeCircleColor = defaultFreeCircleColor, freePointColor = defaultFreePointColor, imaginaryCircleColor = imaginaryCircleColor)
                 }
             }
@@ -1031,10 +1067,10 @@ private fun DrawScope.drawSelectedGCircles(
     allObjects: List<*>,
     indices: List<Ix>,
     styling: Map<Ix, Styling>,
-    mode: Mode,
     pathCache: PathCache,
-    selectionIsActive: Boolean,
-    restrictRegionsToSelection: Boolean,
+    showPoints: Boolean,
+    showCircles: Boolean,
+    showImaginaryCircles: Boolean = Settings.SHOW_IMAGINARY_CIRCLES,
     showDirectionArrows: Boolean,
     visibleRect: Rect,
     defaultSelectedCircleColor: Color,
@@ -1047,9 +1083,6 @@ private fun DrawScope.drawSelectedGCircles(
     imaginaryCircleStroke: Stroke,
     imaginaryCircleThiccStroke: Stroke,
 ) {
-    val showPoints = selectionIsActive
-    val showCircles = selectionIsActive || mode == Mode.RegionFill && restrictRegionsToSelection
-    val showImaginaryCircles = Settings.SHOW_IMAGINARY_CIRCLES
     for (ix in indices) {
         val style = styling[ix]
         val objectColor = style?.borderColor

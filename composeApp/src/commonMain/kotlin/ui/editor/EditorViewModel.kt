@@ -886,7 +886,7 @@ class EditorViewModel(
                 }
                 expressions.copyExpressionsWithDependencies(allObjectsToCopy)
                 val newIndices = (oldSize until objects.size).toList()
-                copyRegions(allObjectsToCopy, newIndices, flipInAndOut = false)
+                copyRegions(allObjectsToCopy, newIndices)
                 val newGCircleIndices = newIndices.filter { objects[it] is GCircle }
                 val newArcPathIndices = newIndices.filter { objects[it] is ConcreteArcPath }
                 selection = if (mode == SelectionMode.Drag) {
@@ -937,33 +937,40 @@ class EditorViewModel(
     /**
      * Copy [LogicalRegion]s defined by [oldIndices] onto [newIndices].
      * [oldIndices].size must be [newIndices].size
-     * @param[flipInAndOut] when `true` new region's insides use old region's outsides and
-     * and vice versa
+     * @param[flipInAndOut] for these indices in new region's insides use
+     * old region's outsides and and vice versa
      * @return indices of the new regions within [regions]
      */
     fun copyRegions(
         oldIndices: List<Ix>,
         newIndices: List<Ix>,
-        flipInAndOut: Boolean = false,
+        flipInAndOut: Set<Ix> = emptySet(),
     ): IntRange {
-        require(oldIndices.size == newIndices.size) { "Original size doesn't match target size during copyRegions($oldIndices, $newIndices, $flipInAndOut)" }
+        require(oldIndices.size == newIndices.size) { "Original size doesn't match target size during copyRegions($oldIndices, $newIndices)" }
         val old2new = oldIndices.zip(newIndices).toMap()
         val newRegions = regions.filter {
             oldIndices.containsAll(it.insides) && oldIndices.containsAll(it.outsides)
         }.map { region ->
-            val newInsides: Set<Ix>
-            val newOutsides: Set<Ix>
-            if (flipInAndOut) {
-                newInsides = region.outsides.map { old2new[it]!! }.toSet()
-                newOutsides = region.insides.map { old2new[it]!! }.toSet()
-            } else {
-                newInsides = region.insides.map { old2new[it]!! }.toSet()
-                newOutsides = region.outsides.map { old2new[it]!! }.toSet()
+            val newInsides = mutableSetOf<Ix>()
+            val newOutsides = mutableSetOf<Ix>()
+            for (oldIn in region.insides) {
+                val new = old2new[oldIn]!!
+                if (oldIn in flipInAndOut)
+                    newOutsides.add(new)
+                else
+                    newInsides.add(new)
+            }
+            for (oldOut in region.outsides) {
+                val new = old2new[oldOut]!!
+                if (oldOut in flipInAndOut)
+                    newInsides.add(new)
+                else
+                    newOutsides.add(new)
             }
             LogicalRegion(
                 insides = newInsides,
                 outsides = newOutsides,
-                fillColor = region.fillColor
+                fillColor = region.fillColor,
             )
         }
         val startIndex = regions.size
@@ -1557,7 +1564,7 @@ class EditorViewModel(
     }
 
     private fun activateDrag() {
-        if (mode is SelectionMode || selection.size > 1) {
+        if (mode == SelectionMode.Drag || selection.size > 1) {
             clearSelection()
         }
         resetTransients()
@@ -1565,7 +1572,7 @@ class EditorViewModel(
     }
 
     private fun activateMultiselect() {
-        if (mode is SelectionMode) {
+        if (mode == SelectionMode.Multiselect && submode == null) {
             clearSelection()
         }
         resetTransients()
@@ -3129,11 +3136,15 @@ class EditorViewModel(
             is Submode.Rotate,
             is Submode.Scale,
             is Submode.ScaleViaSlider,
-            is Submode.FlowSelect,
             is Submode.GrabbedArcMidpoint ->
                 submode = null
+            // im not sure about ux of these 2..
+            is Submode.FlowSelect -> {
+                selectTool(Tool.Multiselect)
+            }
             is Submode.RectangularSelect ->
-                submode = Submode.RectangularSelect()
+//                submode = Submode.RectangularSelect()
+                selectTool(Tool.Multiselect)
             else -> {}
         }
     }
@@ -3279,6 +3290,11 @@ class EditorViewModel(
         if (mode == ToolMode.ARC_PATH && partialArcPath != null) {
             partialArcPathManager.completeArcPath()
         }
+        setActiveTool(tool, togglePanel)
+        invokeTool(tool)
+    }
+
+    private fun setActiveTool(tool: Tool, togglePanel: Boolean = false) {
         val category: Category
         if (tool is Tool.AppliedColor) {
             category = Category.Colors
@@ -3297,7 +3313,6 @@ class EditorViewModel(
             }
         }
         setActiveCategory(category, togglePanel = togglePanel)
-        invokeTool(tool)
     }
 
     private fun ensureMultiselectTool() {

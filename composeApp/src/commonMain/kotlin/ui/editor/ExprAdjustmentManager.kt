@@ -375,7 +375,6 @@ class ExprAdjustmentManager(
                     viewModel.copyRegions(
                         oldIndices = nonNullSlice.map { it.first },
                         newIndices = nonNullSlice.map { it.second },
-                        flipInAndOut = false,
                     )
                 } else emptyList()
             }

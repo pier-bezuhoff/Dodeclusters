@@ -229,9 +229,9 @@ class ToolManager(
     context(viewModel: EditorViewModel)
     fun upToolMode(absolutePosition: Offset?) {
         if (submode == null) {
-            var argList = partialArgList
+            var argList = partialArgList ?: return
             // we only confirm args in 0nUp, they are created in 0nDown etc.
-            val newArg = when (argList?.currentArg) {
+            val newArg = when (argList.currentArg) {
                 is Arg.Point -> absolutePosition?.let {
                     val args = argList.args
                     val snap = viewModel.snapped(absolutePosition,
@@ -270,9 +270,9 @@ class ToolManager(
             }
             partialArgList = if (
                 newArg == null ||
-                argList?.validateUpdatedArg(newArg) != true
+                argList.validateUpdatedArg(newArg) != true
             )
-                argList?.copy(lastArgIsConfirmed = true)
+                argList.copy(lastArgIsConfirmed = true)
             else
                 argList.updateCurrentArg(newArg, confirmThisArg = true)
             if (partialArgList?.isFull == true) {
@@ -291,7 +291,7 @@ class ToolManager(
             argList != null
         }
         if (!validState) { // in case snackbar prompt outlives validity
-            println("Illegal state in setActiveSelectionAsToolArg(): tool = ${viewModel.toolbarState.activeTool}, selection == $selection")
+            println("Illegal state in setActiveSelectionAsToolArg(): tool = ${viewModel.toolbarState.activeTool}, selection == $selection, argList = $argList")
             return
         }
         partialArgList = argList?.addArg(
@@ -505,16 +505,22 @@ class ToolManager(
             val newIndex = objectModel.addDownscaledObject(newGCircle)
             objectModel.copyStyle(sourceIndex, newIndex)
         }
-        val newIndices1 = oldSize until objects.size
+        val gCircleDestinations = (oldSize until objects.size).toList()
+        val arcPathDestinations = mutableListOf<Ix>()
         for (ix in arcPathSources) {
-            copyArcPath(ix) { pointIndex ->
+            val destinationIndex = copyArcPath(ix) { pointIndex ->
                 Expr.CircleInversion(pointIndex, invertingCircleArg.index)
             }
+            arcPathDestinations.add(destinationIndex)
         }
         val newIndices = oldSize until objects.size
+        // NOTE: flipping in-out arc-path-bound regions is complicated,
+        //  eg how to flip 8 (turning number = 0)
+        //  so we dont flip those for now
         viewModel.copyRegions(
-            gCircleSources, newIndices1.toList(),
-            flipInAndOut = true
+            oldIndices = gCircleSources + arcPathSources,
+            newIndices = gCircleDestinations + arcPathDestinations,
+            flipInAndOut = gCircleSources.toSet(),
         )
         selection = Selection(
             gCircles = newIndices.filter { objects[it] is GCircle },
@@ -535,7 +541,7 @@ class ToolManager(
     private inline fun copyArcPath(
         sourceArcPathIndex: Ix,
         crossinline mkExpr: (pointIndex: Ix) -> Expr.Conformal.OneToOne,
-    ) {
+    ): Ix {
         require(objectModel.getArcPath(sourceArcPathIndex) is ArcPath)
         val sourceArcPath = viewModel.arcPathWithRealizedMidpoints(sourceArcPathIndex)
         val copiedVertices = sourceArcPath.vertices.map { vertexIndex ->
@@ -567,6 +573,7 @@ class ToolManager(
         )
         val copiedArcPathIndex = objectModel.addDownscaledObject(concreteArcPath)
         objectModel.copyStyle(sourceArcPathIndex, copiedArcPathIndex)
+        return copiedArcPathIndex
     }
 
     context(viewModel: EditorViewModel)
