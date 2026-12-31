@@ -34,6 +34,7 @@ class AnimationManager(
         when (animation) {
             // parallel multiplexer structure
             is ObjectAnimation.ColoredContour -> outerCoroutineScope.launch {
+//                println("ani $animation started")
                 animations[animation]?.stop()
                 val animatable = Animatable(0f)
                 animations[animation] = animatable
@@ -46,6 +47,7 @@ class AnimationManager(
                     tween(animation.alpha10Duration, easing = FastOutLinearInEasing),
                 )
                 animations.remove(animation)
+//                println("ani $animation finished")
             }
         }
     }

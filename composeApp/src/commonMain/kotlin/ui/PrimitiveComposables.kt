@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -558,6 +559,7 @@ fun LabelColonBigValue(
 }
 
 // MAYBE: control max width using AdaptiveTypography (Modifier.widthIn(max = ...))
+// MAYBE: migrate to TextFieldState
 @Composable
 fun FloatTextField(
     value: Float,
@@ -624,7 +626,7 @@ fun FloatTextField(
     )
     // NOTE: DisposableEffect instead of LaunchedEffect because apparently
     //  LaunchedEffect skips 1 frame (!) and DisposableEffect is better for focus requesting
-    DisposableEffect(focusRequester, captureFocus) {
+    DisposableEffect(captureFocus) {
         if (captureFocus) {
             focusRequester.requestFocus(FocusDirection.Enter)
         }
@@ -765,7 +767,7 @@ fun StringTextFieldWithConfirmOnEnter(
             )
         ),
     )
-    DisposableEffect(focusRequester, captureFocus) {
+    DisposableEffect(captureFocus) {
         if (captureFocus) {
             focusRequester.requestFocus(FocusDirection.Enter)
         }
@@ -777,23 +779,18 @@ fun StringTextFieldWithConfirmOnEnter(
 fun BoxScope.LoadingOverlay(
     loading: LoadingState.InProgress,
 ) {
-    Surface(
-        Modifier
-            .align(Alignment.Center)
-        ,
+    Surface(Modifier.align(Alignment.Center),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
         contentColor = MaterialTheme.colorScheme.primary,
     ) {
-        Column(
-            Modifier
-                .padding(32.dp),
+        Column(Modifier.padding(32.dp),
             verticalArrangement = Arrangement.SpaceEvenly,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             loading.explanation?.let { explanation ->
                 Text(
                     text = explanation,
-                    Modifier.padding(vertical = 12.dp),
+                    modifier = Modifier.padding(vertical = 12.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )

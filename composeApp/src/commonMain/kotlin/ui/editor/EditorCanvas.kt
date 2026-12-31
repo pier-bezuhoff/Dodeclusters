@@ -79,6 +79,7 @@ import domain.Ix
 import domain.PathCache
 import domain.angleDeg
 import domain.collectLatestWithLifecycle
+import domain.collectWithLifecycle
 import domain.expressions.Parameters
 import domain.expressions.computeCircleBy3Points
 import domain.expressions.computeCircleByPencilAndPoint
@@ -208,6 +209,8 @@ fun BoxScope.EditorCanvas(
 //                onLongDragEnd = viewModel::onLongDragEnd,
             )
             .onSizeChanged { size ->
+                // ISSUE: backward write: onSizeChanged happens during layout, changes states
+                //  that are read during composition
                 viewModel.onCanvasSizeChange(size)
             }
             .fillMaxSize()
@@ -323,11 +326,12 @@ fun BoxScope.EditorCanvas(
     }
     val animationManager = viewModel.animationManager
     val motionManager = viewModel.motionManager
-    animationManager.animationFlow.collectLatestWithLifecycle { animation ->
+    // Q: collect or collectLatest?
+    animationManager.animationFlow.collectWithLifecycle { animation ->
         animationManager.animate(animations, animation)
     }
     val canvasSize = canvasState.canvasSize
-    motionManager.motionFlow.collectLatestWithLifecycle(canvasSize) { motion ->
+    motionManager.motionFlow.collectWithLifecycle(canvasSize) { motion ->
         motionManager.animate(motionCoroutineScope, canvasSize, motion)
     }
 }

@@ -481,7 +481,8 @@ private fun LabelButton(
 ) {
     Row(
         Modifier.background(color =
-            if (labelInputIsActive) MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
+            if (labelInputIsActive)
+                MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
             else Color.Transparent,
         ),
         verticalAlignment = Alignment.CenterVertically,
@@ -563,12 +564,12 @@ private fun PointContextActionsPreview() {
         PointContextActions(
             pointColor = Color.Blue,
             showAdjustExprButton = true,
-            showLabelButton = true,
-            labelInputIsActive = false,
             noPhantomsSelected = true,
             isLocked = false,
             showMovePointToInfinity = true,
             showMovePointFromInfinity = false,
+            showLabelButton = true,
+            labelInputIsActive = false,
             labelProvider = { null },
         )
     }
